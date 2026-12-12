@@ -57,7 +57,7 @@ button.day.ok{background:var(--okbg);border-color:var(--ok)}
 .dots{display:flex;justify-content:center;gap:8px;margin:2px 0 14px}.dots i{width:8px;height:8px;border-radius:4px;background:var(--line);transition:width .2s}.dots i.on{background:var(--ac);width:20px}
 .svb{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;gap:8px;align-items:center;max-width:520px;margin:0 auto;padding:8px 12px;background:var(--card);border-top:1px solid var(--line)}.svb span{flex:1}.svb button{min-height:40px;padding:6px 14px}button:disabled{opacity:.45}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-.rtb{position:fixed;left:12px;right:12px;max-width:496px;margin:0 auto;z-index:7;display:flex;gap:8px;align-items:center;padding:10px 12px;background:var(--card);border:1px solid var(--ac);border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.45)}.rtb>span{flex:1;display:flex;flex-direction:column;line-height:1.2}.rtb b{font-size:24px;font-variant-numeric:tabular-nums}.rtb .mut{font-size:13px}.rtb button{min-height:40px;padding:6px 12px}.rtb.go{background:var(--ac);color:var(--on);animation:rtf .9s ease-in-out 4}.rtb.go .mut{color:var(--on)}@keyframes rtf{50%{opacity:.5}}
+.rtb{position:fixed;left:12px;right:12px;max-width:496px;margin:0 auto;z-index:7;display:flex;gap:8px;align-items:center;padding:10px 12px;background:var(--card);border:1px solid var(--ac);border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.45)}.rtb>span{flex:1;display:flex;flex-direction:column;line-height:1.2}.rtb b{font-size:24px;font-variant-numeric:tabular-nums}.rtb .mut{font-size:13px}.rtb button{min-height:40px;padding:6px 12px}.rtb.go{background:var(--ac);color:var(--on);animation:rtf .9s ease-in-out 4}.rtb.go .mut{color:var(--on)}.rtk{font-size:13px;font-weight:700;color:var(--ac);margin-bottom:1px}.rtb.go .rtk{color:var(--on)}@keyframes rtf{50%{opacity:.5}}
 </style></head><body><main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -83,7 +83,7 @@ function fresh(){
   return s;
 }
 try{const x=localStorage.getItem("lh1");S=x?JSON.parse(x):fresh()}catch(e){S=fresh()}
-const VER="2.27";
+const VER="2.28";
 function migrate(s){const v=s.v||1;
   if(s.p&&s.p.eq&&s.p.eq.Timed==null)s.p.eq.Timed=s.p.timeInc||15;
   if(s.p&&s.p.eq&&s.p.eq.Carry==null)s.p.eq.Carry=10;
@@ -107,10 +107,10 @@ const WU=()=>S.wu==="kg"?"kg":"lb";
 const BMIN=()=>S.wu==="kg"?20:45;
 const TS=n=>S.hf==="m"?mmss((+n||0)/60):fmt(n)+" sec";
 const prs=v=>{v=String(v==null?"":v).trim();if(!v)return null;if(v.includes(":")){const q=v.split(":").map(Number);return q.length===2&&q.every(x=>x>=0&&!isNaN(x))?q[0]*60+q[1]:null}const n=+v;return n>=0&&!isNaN(n)?n:null};
-const restSec=e=>e&&e.rs>0?+e.rs:(S.rd||120);
+const restSec=e=>e&&e.rs>0?+e.rs:(S.rd||45);
 const xk=(wk,di)=>wk+":"+di;
 const xl=(wk,di)=>(S.xd&&S.xd[xk(wk,di)])||[];
-const dayEx=di=>S.p.days[di].ex.concat(xl(S.week,di));
+const dayEx=di=>S.p.days[di].ex.filter(e=>!swdDay(e,S.week,di)).concat(xl(S.week,di));
 const exById=id=>exs().find(x=>x.id===id)||Object.values(S.xd||{}).flat().find(x=>x.id===id);
 const dU=()=>S.dist==="km"?"km":"mi";
 const UL=e=>({d:dU(),m:"m",yd:"yd",fl:"floors",st:"steps"})[e.cu||"d"]||dU();
@@ -132,7 +132,7 @@ const R=()=>S.p.rir==null?2:S.p.rir;
 const pwk=k=>k-(S.wo||0);
 const wtype=k=>(S.p.wt&&S.p.wt[pwk(k)])||"n";
 const isTest=(e,k)=>wtype(k)==="t"&&!!e.tl&&isW(e)&&!isA(e);
-const skipWk=(e,k)=>wtype(k)==="d"||isTest(e,k);
+const skipWk=(e,k)=>wtype(k)==="d"||isTest(e,k)||swd(e,k);
 const dlv=()=>S.p.dl||{w:10,s:50};
 const setsFor=(e,k)=>isC(e)?e.sets:wtype(k)==="d"?Math.max(1,Math.ceil(e.sets*dlv().s/100)):e.sets;
 const needN=(e,k)=>isTest(e,k)?6:(isA(e)?0:e.ramp.length)+setsFor(e,k);
@@ -476,8 +476,8 @@ function dayPage(){
   const info=s.done?"Completed"+(s.s&&s.e?" · "+mins(s)+" min":""):s.s?"Started "+tm(s.s):"";
   return `<div class="row sp"><button data-a="home">‹ Week ${PW()}</button><div class="mut" style="text-align:right">${info}<br><span id="sy">${syncText()}</span><br><b id="el">${s.s&&!s.done?fmtT(Date.now()-s.s):""}</b></div></div><h1 style="margin-top:8px">${esc(d.name)}</h1>
 ${!s.s&&!s.done?'<button class="pri" style="width:100%;margin-bottom:12px" data-a="start">Start workout</button>':""}
-${d.ex.length?d.ex.map((e,j)=>exCard(e,ssTag(d.ex,j))).join(""):'<section class="card"><div class="mut">No exercises yet. Add some in Profile → Current plan.</div></section>'}
-${xl(S.week,i).map(e=>exCard(e,"Extra · this day only")+`<div style="margin:-6px 0 12px;text-align:right"><button class="lnk" data-a="xrm" data-e="${e.id}">${V.ask==="xrm"+e.id?"Tap again to remove it and its sets":"Remove extra"}</button></div>`).join("")}
+${d.ex.length?d.ex.map((e,j)=>swdDay(e,S.week,i)?swNote(e,i):exCard(e,ssTag(d.ex,j))+swLink(e,s)).join(""):'<section class="card"><div class="mut">No exercises yet. Add some in Profile → Current plan.</div></section>'}
+${xl(S.week,i).filter(e=>!e.sw).map(e=>exCard(e,e.sw?"Swapped in for "+esc(swName(e.sw))+" · today only":"Extra · this day only")+`<div style="margin:-6px 0 12px;text-align:right"><button class="lnk" data-a="xrm" data-e="${e.id}">${V.ask==="xrm"+e.id?"Tap again to remove it and its sets":e.sw?"Undo swap":"Remove extra"}</button></div>`).join("")}
 ${s.done?"":'<button class="xb" style="width:100%;margin-bottom:12px" data-a="xadd">+ Add an extra exercise (this day only)</button>'}
 ${s.done?'<button style="width:100%" data-a="reopen">Reopen day</button>':'<button class="pri" style="width:100%" data-a="fin">Complete day</button>'}`;
 }
@@ -493,7 +493,7 @@ function setWU(to){
 }
 function udPage(){
   const sg=(act,items,cur)=>`<div class="seg">${items.map(x=>`<button class="${x[0]===cur?"sel":""}" data-a="${act}" data-m="${x[0]}">${x[1]}</button>`).join("")}</div>`;
-  const oth=WU()==="kg"?"Pounds":"Kilograms",DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],RO=[30,45,60,90,120,150,180,240,300],rd=S.rd||120;
+  const oth=WU()==="kg"?"Pounds":"Kilograms",DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],RO=[30,45,60,90,120,150,180,240,300],rd=S.rd||45;
   return `<div class="mut" style="margin-bottom:10px">Saved to your account. Changes apply right away.</div>
 <section class="card"><h2>Weight</h2>${sg("uw",[["lb","Pounds (lb)"],["kg","Kilograms (kg)"]],WU())}<div class="mut">${V.ask==="uw"?`<b style="color:var(--ac)">Tap ${oth} again to convert.</b> `:""}Switching converts everything: your logs, records, plan and equipment steps (5 lb steps become 2.5 kg). You can switch back any time.</div></section>
 <section class="card"><h2>Distance</h2>${sg("du",[["mi","Miles"],["km","Kilometers"]],dU())}<div class="mut">For runs, walks, hikes and bikes. Carries use ${dU()==="km"?"meters":"feet"}. Numbers you already logged are not converted.</div></section>
@@ -515,13 +515,13 @@ function aud(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)()
 function beep(){try{if(AC){const t=AC.currentTime;[0,.28,.56].forEach(o=>{const g=AC.createGain(),os=AC.createOscillator();os.frequency.value=880;g.gain.setValueAtTime(.0001,t+o);g.gain.exponentialRampToValueAtTime(.35,t+o+.02);g.gain.exponentialRampToValueAtTime(.0001,t+o+.2);os.connect(g);g.connect(AC.destination);os.start(t+o);os.stop(t+o+.22)})}}catch(e){}try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
 const rtLeft=()=>V.rt?Math.ceil((V.rt.end-Date.now())/1000):0;
 function restBar(nav){if(!V.rt)return "";const l=rtLeft();if(l<-15)return "";const go=l<=0;
-  return `<div style="height:70px"></div><div id="rtb" class="rtb${go?" go":""}" style="bottom:calc(${nav?74:12}px + env(safe-area-inset-bottom,0px))"><span><b id="rtt">${go?"Rest's up!":mmss(l/60)}</b><span class="mut" id="rtn">${go?"Next set when ready":"Rest · "+esc(V.rt.n)}</span></span><button data-a="rt30">+30s</button><button data-a="rtx">${go?"Done":"Skip"}</button></div>`}
+  return `<div style="height:70px"></div><div id="rtb" class="rtb${go?" go":""}" style="bottom:calc(${nav?74:12}px + env(safe-area-inset-bottom,0px))"><span><span class="rtk">⏱ Rest timer</span><b id="rtt">${go?"Rest's up!":mmss(l/60)}</b><span class="mut" id="rtn">${go?"Next set when ready":"after "+esc(V.rt.n)}</span></span><button data-a="rt30">+30s</button><button data-a="rtx">${go?"Done":"Skip"}</button></div>`}
 setInterval(()=>{if(!V.rt)return;const l=rtLeft(),b=document.getElementById("rtb");
   if(l<=0&&!V.rt.bp){V.rt.bp=1;svRT();if(l>-3)beep()}
   if(l<-15){V.rt=null;svRT();if(b)b.remove();return}
   if(!b)return;const t=document.getElementById("rtt"),n=document.getElementById("rtn");
   if(l<=0){if(!b.classList.contains("go")){b.classList.add("go");if(t)t.textContent="Rest's up!";if(n)n.textContent="Next set when ready";const x=b.querySelector('[data-a="rtx"]');if(x)x.textContent="Done"}}
-  else{if(b.classList.contains("go")){b.classList.remove("go");if(n)n.textContent="Rest · "+V.rt.n;const x=b.querySelector('[data-a="rtx"]');if(x)x.textContent="Skip"}if(t)t.textContent=mmss(l/60)}},250);
+  else{if(b.classList.contains("go")){b.classList.remove("go");if(n)n.textContent="after "+V.rt.n;const x=b.querySelector('[data-a="rtx"]');if(x)x.textContent="Skip"}if(t)t.textContent=mmss(l/60)}},250);
 const SHLINK="https://xxtrogdorxx.github.io/lionheart/?p=";
 const SHA="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const shNorm=c=>String(c||"").toUpperCase().replace(/[^A-Z0-9]/g,"").replace(/^LH(?=[A-Z0-9]{6}$)/,"").slice(0,6);
@@ -634,11 +634,11 @@ function mpStart(k){const o=mpObj(k);if(!o)return;
   V.view="train";V.st=null;V.msg="Now training on “"+S.p.name+"”. Have a good first week."}
 function mpPage(){
   const B=(a,l,k,pri)=>`<button class="${pri?"pri":"xb"}" style="flex:1 1 0;min-width:64px;padding:6px 4px;font-size:13px;min-height:38px" data-a="${a}" data-k="${k}">${l}</button>`;
-  const tag=o=>o.src?`<span class="tag">from ${esc(o.src.a||"a code")}</span>`:o.sh&&o.sh.on!==0?`<span class="tag">Shared · ${esc(o.sh.c)}</span>`:"";
+  const tag=o=>o.tr?`<span class="tag">from ${esc(o.tr.n)}</span>`:o.src?`<span class="tag">from ${esc(o.src.a||"a code")}</span>`:o.sh&&o.sh.on!==0?`<span class="tag">Shared · ${esc(o.sh.c)}</span>`:"";
   const meta=o=>o.days.length+" day"+(o.days.length===1?"":"s")+" · "+(o.weeks||12)+" weeks";
   const cur=exs().length?S.p.name:"",warn=k=>V.ask==="mpgo"+k?`<div class="mut" style="margin-top:8px"><b style="color:var(--ac)">Tap Start again.</b> This closes out “${esc(cur)}”. It stays in your past plans.</div>`:V.ask==="mpdel"+k?`<div class="mut" style="margin-top:8px"><b style="color:var(--ac)">Tap Delete again</b> to remove this draft${(()=>{const o=mpObj(k);return o&&o.sh&&o.sh.on!==0?" and turn off its share code":""})()}.</div>`:"";
   const card=(k,o,sub,acts)=>`<section class="card"><div class="row sp" style="gap:8px;align-items:flex-start"><h2>${esc(mpName(o))}</h2>${tag(o)}</div><div class="mut">${sub}</div><div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">${acts}</div>${warn(k)}</section>`;
-  const sh=(o,k)=>o.src?"":B("mps","Share",k);
+  const sh=(o,k)=>o.src||o.tr?"":B("mps","Share",k);
   let h=`<div class="row sp"><button data-a="prof">‹ Profile</button></div><h1 style="margin-top:8px">My plans</h1><div class="mut" style="margin-bottom:10px">Build new plans as drafts without touching the one you’re training on. Edit, reuse or share any plan you built.</div><button class="pri" style="width:100%;margin-bottom:12px" data-a="mpnew">+ New plan</button>${V.mpm?`<section class="card note"><div>${esc(V.mpm)}</div></section>`:""}`;
   if(exs().length)h+=`<div class="mut" style="margin:6px 0">Training now</div>`+card("p",S.p,"Week "+PW()+" of "+S.p.weeks+" · "+meta(S.p),B("pplan","Edit","p")+sh(S.p,"p")+B("mpdup","Duplicate","p"));
   const dr=S.dr||[];h+=`<div class="mut" style="margin:14px 0 6px">Drafts</div>`+(dr.length?dr.map((d,i)=>card("d"+i,d,"Draft · "+meta(d),B("mped","Edit","d"+i)+sh(d,"d"+i)+B("mpgo",V.ask==="mpgod"+i?"Tap again":"Start","d"+i)+B("mpdup","Duplicate","d"+i)+B("mpdel",V.ask==="mpdeld"+i?"Tap again":"Delete","d"+i))).join(""):`<section class="card"><div class="mut">No drafts yet. Tap + New plan to build one.</div></section>`);
@@ -670,7 +670,7 @@ ${V.edt?"":`<div style="margin-top:8px" class="mut">Current week: <input style="
   const plan=blk+`<div class="mut" style="margin:14px 0 6px">Advanced (optional)</div>`+advBlock(p,"p")+`<div class="mut" style="margin:14px 0 6px">Days and exercises</div>`+p.days.map((d,di)=>`<section class="card"><div class="row sp">${f("Day name",`days.${di}.name`,d.name)}<button data-a="dday" data-i="${di}">${V.ask==="d"+di?"Tap again to remove":"Remove day"}</button></div>
 ${d.ex.map((e,ei)=>{const b=`days.${di}.ex.${ei}.`;return `<div class="card" style="background:var(--bg)">${f("Exercise",b+"name",e.name)}${isC(e)?`<div class="g"><label class="f">Measure<select data-p="${b}cu">${CUO.map(q=>`<option value="${q[0]}"${q[0]===(e.cu||"d")?" selected":""}>${q[0]==="d"?"Distance ("+dU()+")":q[1]}</option>`).join("")}</select></label>${f("Sessions",b+"sets",e.sets,1)}${f("Target ("+UL(e)+", 0 = just log)",b+"goal",e.goal||0,1)}</div>`:`<div class="g"><label class="f">Equipment<select data-p="${b}eq">${eqs.map(q=>`<option ${q==e.eq?"selected":""}>${esc(q)}</option>`).join("")}</select></label>
 ${f("Sets",b+"sets",e.sets,1)}${f(isA(e)?"Start help, "+WU()+" (0 = enter as you lift)":"Start weight (0 = enter as you lift)",b+"start",e.start,1)}${f(isT(e)?"Goal (sec)":isK(e)?"Distance per trip ("+KU()+")":"Goal reps",b+"goal",e.goal,1)}</div>`}
-${isC(e)?"":`<label class="f" style="margin-top:8px">Rest between sets (blank = default, ${mmss((S.rd||120)/60)})<input data-p="${b}rs" data-rs="1" inputmode="text" placeholder="e.g. 3:00" value="${e.rs>0?mmss(e.rs/60):""}"></label>`}
+${isC(e)?"":`<label class="f" style="margin-top:8px">Rest between sets (blank = default, ${mmss((S.rd||45)/60)})<input data-p="${b}rs" data-rs="1" inputmode="text" placeholder="e.g. 3:00" value="${e.rs>0?mmss(e.rs/60):""}"></label>`}
 ${isT(e)||isC(e)||isK(e)?"":`<label class="f" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" style="width:20px;height:20px;flex:none;accent-color:var(--ac)" data-p="${b}as" data-c="1" ${e.as?"checked":""}>Assisted (the weight helps you; less is harder)</label>`}
 ${isT(e)||isC(e)||isK(e)||isA(e)?"":`<label class="f" style="margin-top:8px">Warm-up sets, % of working weight (blank = none, e.g. 50, 80)<input data-p="${b}ramp" data-r="1" value="${e.ramp.map(x=>Math.round(x*100)).join(", ")}"></label>`}
 ${ei<d.ex.length-1?`<label class="f" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" style="width:auto" data-p="${b}ss" data-c="1" ${e.ss?"checked":""}>Superset with next exercise</label>`:""}<div class="row" style="margin-top:8px"><button data-a="mv" data-d="${di}" data-i="${ei}" data-dir="-1">↑</button><button data-a="mv" data-d="${di}" data-i="${ei}" data-dir="1">↓</button><button data-a="dex" data-d="${di}" data-i="${ei}">Remove exercise</button></div></div>`}).join("")}<button class="xb" style="width:100%" data-a="lib" data-i="${di}">Add exercise</button></section>`).join("")+`<button style="width:100%;margin-bottom:12px" data-a="aday">Add day</button>`;
@@ -989,7 +989,7 @@ function commitDays(days){
 function addX(l){const d=PDd();if(!d)return;const cd=l[2]==="Cardio";if(!cd&&!(l[2] in S.p.eq))S.p.eq[l[2]]=ldi(l[2]);const tm=l[2]==="Timed";
   d.ex.push(cd?{id:"x"+Date.now()+"_"+(V.added||0),name:l[0],eq:"Cardio",cu:cuOf(l),start:0,goal:0,sets:1,ramp:[]}:{id:"x"+Date.now()+"_"+(V.added||0),name:l[0],eq:l[2],start:0,goal:tm?45:l[2]==="Carry"?(KU()==="m"?25:75):8,sets:3,ramp:[],...(l[5]&&!tm&&l[2]!=="Carry"?{as:1}:{})});if(V.xm){const o=d.ex[d.ex.length-1];if(!cd&&!tm)o.start=lastW(o.name)}V.added=(V.added||0)+1}
 function navBar(){
-  const v=V.view,it=[exs().length?["back","Train",v==="train"]:["gs","Setup",v==="start"],["prof","Profile",v==="prof"||v==="hist"||v==="mov"||v==="setup"||v==="ppl"||v==="pred"||v==="mp"||v==="mpnew"]];
+  const v=V.view,it=[exs().length?["back","Train",v==="train"]:["gs","Setup",v==="start"],["prof","Profile",v==="prof"||v==="hist"||v==="mov"||v==="setup"||v==="ppl"||v==="pred"||v==="mp"||v==="mpnew"||["cl","cld","cln","cla","pinv","inv"].includes(v)]];
   return `<div style="height:84px"></div><nav class="nav">${it.map(x=>`<button class="${x[2]?"sel":""}" data-a="${x[0]}">${x[1]}</button>`).join("")}</nav>`;
 }
 function render(){
@@ -1062,7 +1062,7 @@ document.addEventListener("click",ev=>{
   else if(a==="sumdone"){V.view="train";V.sum=null;scrollTo(0,0)}
   else if(a==="mv"){const ar=S.p.days[+b.dataset.d].ex,k=i+ +b.dataset.dir;if(k>=0&&k<ar.length)[ar[i],ar[k]]=[ar[k],ar[i]]}
   else if(a==="start"){DS(V.di).s=Date.now()}
-  else if(a==="fin"){const q=DS(V.di);q.e=Date.now();q.done=1;V.sum=mkSummary(V.di);V.view="sum";scrollTo(0,0)}
+  else if(a==="fin"){const q=DS(V.di);q.e=Date.now();q.done=1;V.rt=null;svRT();V.sum=mkSummary(V.di);V.view="sum";scrollTo(0,0)}
   else if(a==="reopen"){const q=DS(V.di);q.done=0;delete q.e}
   else if(a==="setup"){V.view=exs().length?"setup":"start";V.st=null;scrollTo(0,0)}
   else if(a==="prof"){V.view="prof";scrollTo(0,0)}
@@ -1299,5 +1299,235 @@ if(SBON){
   if(!sb){if(localStorage.getItem("lh_last"))offlineLoad();else V.auth="err"}
 }
 {let c="";try{c=new URLSearchParams(location.search).get("p")||localStorage.getItem("lh_shc")||""}catch(e){}c=shNorm(c);if(c.length===6){V.shc=c;V.shd=undefined;V.view="shv";try{localStorage.setItem("lh_shc",c)}catch(e){}setTimeout(()=>shLoad(c),0)}}
+// ===== Trainer & client pairing (v2.28) =====
+// Supabase: trainers, trainer_invites, pairings, pairing_plans, client_progress (supabase-pairing.sql).
+// Client keeps everything in their own state (S.tr, S.p.tr, S.pa, S.pu, S.cn). Trainers only ever
+// read client_progress: the trainer's plan and the weeks logged since it started.
+const TR={me:null,list:null,inv:[],busy:0,err:""};
+const cloneS=o=>JSON.parse(JSON.stringify(o));
+function withS(st,fn){const o=S;S=st;try{return fn()}finally{S=o}}
+const dFmt=t=>new Date(t).toLocaleDateString(undefined,{month:"short",day:"numeric"});
+const tagH=t=>`<span class="tag">${esc(t)}</span>`;
+const prOn=()=>!!(SBON&&sb&&U);
+const TLINK="https://xxtrogdorxx.github.io/lionheart/?t=";
+const tcNorm=c=>String(c||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
+const msgCard=()=>V.pm2?`<section class="card note"><div>${esc(V.pm2)}</div></section>`:"";
+function hdr(back,lab,title,sub){return `<div class="row sp"><button data-a="${back}">‹ ${lab}</button></div><h1 style="margin-top:8px">${title}</h1>${sub?`<div class="mut" style="margin-bottom:10px">${sub}</div>`:""}`}
+const nKey=(di,e)=>e?di+"|"+kn(e.name):String(di);
+
+// ---------- notes and plan helpers (client side) ----------
+function applyNotes(){if(!S.p.tr)return;const N=(S.tr&&S.tr.notes)||{};S.p.days.forEach((d,i)=>{const a=N[nKey(i)];if(a)d.tn=a;else delete d.tn;d.ex.forEach(e=>{const b=N[nKey(i,e)];if(b)e.tn=b;else delete e.tn})})}
+function stripTrainer(){if(S.p.tr){delete S.p.tr;S.p.days.forEach(d=>{delete d.tn;d.ex.forEach(e=>delete e.tn)})}delete S.pa;delete S.pu}
+function startTrainerPlan(pl,v){startPlan(pl,false);delete S.p.src;delete S.p.sh;S.p.tr={pid:S.tr.pid,n:S.tr.n,v:v||1};applyNotes();V.msg="Now training on “"+S.p.name+"” from "+S.tr.n+"."}
+function applyUpdate(pl,v){
+  const old=S.p.days.map(d=>d.ex.slice()),used=new Set(),st=S.p.st;
+  commitDays(pl.days.map(d=>({name:d.name,ex:d.ex.map(e=>Object.assign({},e,{start:0}))})));S.p.st=st;
+  S.p.days.forEach((d,i)=>d.ex.forEach(e=>{const pick=a=>(a||[]).find(x=>!used.has(x.id)&&kn(x.name)===kn(e.name));const o=pick(old[i])||old.map(pick).find(Boolean);
+    if(o){used.add(o.id);e.id=o.id;e.start=o.start;if(o.rm&&!e.rm)e.rm=o.rm;if(o.nw)e.nw=o.nw}}));
+  S.p.name=pl.name||S.p.name;S.p.weeks=pl.weeks||S.p.weeks;if(pl.rir!=null)S.p.rir=pl.rir;if(pl.plat)S.p.plat=pl.plat;
+  ["wt","dl"].forEach(k=>{if(pl[k])S.p[k]=Object.assign({},pl[k]);else delete S.p[k]});if(pl.wv)S.p.wv=pl.wv.slice();else delete S.p.wv;if(pl.pm)S.p.pm=pl.pm;else delete S.p.pm;
+  S.p.tr.v=v;applyNotes();resetUnlogged();regFor(S);V.msg="You’re on the updated “"+S.p.name+"” from "+S.p.tr.n+"."}
+function applyPending(){let ch=0;
+  if(S.pu&&S.p.tr&&S.week>=S.pu.wk){const u=S.pu;delete S.pu;applyUpdate(u.pl,u.v);ch=1}
+  if(S.pa&&S.pa.later&&S.week>=S.pa.wk){const a=S.pa;delete S.pa;startTrainerPlan(a.pl,a.v);ch=1}
+  return ch}
+
+// ---------- client sync ----------
+let clSyncing=0,clLast=0;
+async function clSync(force){
+  if(!prOn()||clSyncing||V.auth!=="app"||V.snap||(!force&&Date.now()-clLast<20000))return;clSyncing=1;clLast=Date.now();let ch=0;
+  try{
+    const r=await sb.from("pairings").select("id,trainer_name,kind,started_at").eq("client",U).eq("status","active").order("started_at",{ascending:false});if(r.error)throw r.error;
+    const P=(r.data||[]).find(x=>x.kind==="fitness");
+    if(S.tr&&(!P||P.id!==S.tr.pid)){const n=S.tr.n;delete S.tr;stripTrainer();ch=1;V.msg="Your pairing with "+n+" ended. Your plan and logs are yours."}
+    if(P){if(!S.tr){S.tr={pid:P.id,n:P.trainer_name||"Your trainer",kind:P.kind,since:Date.parse(P.started_at)||Date.now(),pv:0};ch=1}
+      const q=await sb.from("pairing_plans").select("plan,mode,version,notes").eq("pairing_id",P.id).maybeSingle();if(q.error)throw q.error;const row=q.data;
+      if(row){const nj=JSON.stringify(row.notes||{});if(nj!==JSON.stringify(S.tr.notes||{})){S.tr.notes=row.notes||{};applyNotes();ch=1}
+        if(row.plan&&row.version>(S.tr.pv||0)){S.tr.pv=row.version;ch=1;
+          if(row.mode==="update"&&S.p.tr&&S.p.tr.pid===P.id){S.pu={pl:row.plan,v:row.version,wk:S.week+1};delete S.pa}
+          else{S.pa={n:S.tr.n,pl:row.plan,v:row.version};delete S.pu}}}}
+  }catch(e){}
+  clSyncing=0;if(ch){if(applyPending())0;save();render()}
+}
+// ---------- client progress (what the trainer can see) ----------
+let prHash="",prT=null;
+function prData(){const wo=S.wo||0,f=o=>{const r={};Object.keys(o||{}).forEach(k=>{if(+String(k).split(":")[0]>wo)r[k]=o[k]});return r};
+  const logs=f(S.logs),xd=f(S.xd),ids=new Set(S.p.days.flatMap(d=>d.ex.map(e=>e.id)));Object.values(logs).forEach(L=>Object.keys(L).forEach(id=>ids.add(id)));Object.values(xd).forEach(a=>a.forEach(e=>ids.add(e.id)));
+  const xs={};ids.forEach(id=>{if(S.xs&&S.xs[id])xs[id]=S.xs[id]});
+  const o={v:S.v,p:S.p,week:S.week,wo,logs,ds:f(S.ds),xd,cn:f(S.cn),xs,u:S.u};["wu","dist","hf","ps","ck","rd"].forEach(k=>{if(S[k]!=null)o[k]=S[k]});return o}
+async function prPush(){prT=null;if(!prOn()||!S.tr||!S.p.tr||S.p.tr.pid!==S.tr.pid)return;const d=prData(),h=shHash(d);if(h===prHash)return;
+  try{const r=await sb.from("client_progress").upsert({pairing_id:S.tr.pid,data:d,updated_at:new Date().toISOString()});if(r.error)throw r.error;prHash=h}catch(e){clearTimeout(prT);prT=setTimeout(prPush,20000)}}
+const prSoon=()=>{clearTimeout(prT);prT=setTimeout(prPush,1500)};
+
+// ---------- coach data ----------
+async function trLoadMe(){if(!prOn())return;try{const r=await sb.from("trainers").select("approved,display_name").eq("user_id",U).maybeSingle();if(r.error)throw r.error;TR.me=r.data?{ok:!!r.data.approved,name:r.data.display_name||""}:{ok:false}}catch(e){TR.me=null}if(V.view==="prof")render()}
+function clientState(d){if(!d||!d.p)return null;try{const s=cloneS(d);s.pl=[];s.cx=[];s.xd=s.xd||{};s.ds=s.ds||{};s.logs=s.logs||{};s.cn=s.cn||{};return migrate(s)}catch(e){return null}}
+async function clLoad(){if(!prOn()||TR.busy)return;TR.busy=1;TR.err="";
+  try{const r=await sb.from("pairings").select("id,client_name,kind,started_at").eq("trainer",U).eq("status","active").order("started_at");if(r.error)throw r.error;
+    const ids=(r.data||[]).map(x=>x.id);let plans=[],prog=[];
+    if(ids.length){const a=await sb.from("pairing_plans").select("pairing_id,plan,mode,version,notes,sent_at").in("pairing_id",ids);if(a.error)throw a.error;plans=a.data||[];
+      const b=await sb.from("client_progress").select("pairing_id,data,updated_at").in("pairing_id",ids);if(b.error)throw b.error;prog=b.data||[]}
+    const iv=await sb.from("trainer_invites").select("code,created_at,expires_at").eq("trainer",U).is("used_by",null).order("created_at");if(iv.error)throw iv.error;
+    TR.inv=(iv.data||[]).filter(x=>Date.parse(x.expires_at)>Date.now());
+    TR.list=(r.data||[]).map(x=>{const pl=plans.find(y=>y.pairing_id===x.id)||null,pg=prog.find(y=>y.pairing_id===x.id)||null,cs=pg?clientState(pg.data):null;
+      return{id:x.id,name:x.client_name||"Client",since:Date.parse(x.started_at),pl,S:cs&&cs.p&&cs.p.tr&&cs.p.tr.pid===x.id?cs:null,upd:pg&&pg.updated_at}});
+  }catch(e){TR.err="Couldn’t load your clients. Check your connection.";if(!TR.list)TR.list=[]}
+  TR.busy=0;if(["cl","cld","cln","cla","pinv"].includes(V.view))render()}
+const curC=()=>(TR.list||[]).find(c=>c.id===V.ci);
+
+// ---------- coach pages ----------
+function clStats(c){return withS(c.S,()=>{const n=S.p.days.length,done=S.p.days.filter((d,i)=>DS(i).done).length;let lt=0;Object.values(S.ds).forEach(d=>{if(d.done&&d.e>lt)lt=d.e});
+  let recs=0;S.p.days.forEach((d,i)=>{if(DS(i).done)recs+=mkSummary(i).recs.length});return{plan:S.p.name,w:PW(),W:S.p.weeks,done,n,lt,recs,note:Object.keys(S.cn||{}).length}})}
+function clPage(){
+  if(TR.list===null){clLoad();return hdr("prof","Profile","Clients","")+`<div class="mut">Loading your clients…</div>`}
+  let h=hdr("prof","Profile","Clients","Your fitness clients. You see every set they log in the plans you assign, and nothing from before you paired.")+msgCard()+(TR.err?`<section class="card"><div>${esc(TR.err)}</div></section>`:"");
+  h+=`<div class="row" style="gap:8px;margin-bottom:12px"><button class="pri" style="flex:2" data-a="pinv">+ Invite a client</button><button style="flex:1" data-a="clr">${TR.busy?"Loading…":"Refresh"}</button></div>`;
+  if(TR.inv.length)h+=`<div class="mut" style="margin:6px 0">Invites waiting</div>`+TR.inv.map((x,i)=>`<section class="card"><div class="row sp"><div><div style="font-size:22px;font-weight:700;letter-spacing:4px;color:var(--ac)">${esc(x.code)}</div><div class="mut">Sent ${dFmt(Date.parse(x.created_at))} · works once · expires ${dFmt(Date.parse(x.expires_at))}</div></div><div class="row" style="gap:6px"><button class="xb" data-a="pinvs" data-k="${esc(x.code)}">Share</button><button class="xb" data-a="pinvx" data-k="${esc(x.code)}">${V.pask==="ix"+x.code?"Tap again":"Cancel"}</button></div></div></section>`).join("");
+  const C=TR.list;
+  h+=`<div class="mut" style="margin:14px 0 6px">Active</div>`+(C.length?C.map(c=>{
+    if(!c.S)return `<button class="card day" data-a="pcl" data-k="${c.id}"><div class="row sp"><h2>${esc(c.name)}</h2><span>›</span></div><div class="mut">Paired ${dFmt(c.since)} · ${c.pl&&c.pl.plan?"hasn’t started “"+esc(c.pl.plan.name||"your plan")+"” yet":"no plan assigned yet"}</div><div style="margin-top:4px">${tagH(c.pl&&c.pl.plan?"Plan sent":"Needs a plan")}</div></button>`;
+    const s=clStats(c),pu=c.pl&&c.pl.mode==="update"&&c.pl.version>(c.S.p.tr.v||0),pa=c.pl&&c.pl.mode==="assign"&&c.pl.version>(c.S.p.tr.v||0);
+    return `<button class="card day" data-a="pcl" data-k="${c.id}"><div class="row sp"><h2>${esc(c.name)}</h2><span>›</span></div><div class="mut">${esc(s.plan)} · week ${s.w} of ${s.W}</div><div class="mut">This week ${s.done}/${s.n} days${s.lt?" · last workout "+dFmt(s.lt):""}${s.recs?" · "+s.recs+" new record"+(s.recs>1?"s":""):""}</div><div style="margin-top:4px">${pu?tagH("Update waiting for next week"):""}${pa?tagH("New plan sent"):""}${s.note?tagH(s.note+" note"+(s.note>1?"s":"")+" from "+c.name):""}</div></button>`}).join(""):`<section class="card"><div class="mut">No clients yet. Send an invite to get started.</div></section>`);
+  return h}
+function cldPage(){
+  const c=curC();if(!c){V.view="cl";return clPage()}
+  const endB=`<button style="width:100%;margin:12px 0 6px" data-a="pend">${V.pask==="pend"?"Tap again to end pairing":"End pairing"}</button><div class="mut" style="font-size:12px;text-align:center">${esc(c.name)} keeps their plan and every log. You lose access right away.</div>`;
+  if(!c.S)return hdr("cl","Clients",esc(c.name),"Fitness client since "+dFmt(c.since))+msgCard()+`<section class="card note"><h2>${c.pl&&c.pl.plan?"Waiting to start":"Assign a plan"}</h2><div class="mut">${c.pl&&c.pl.plan?esc(c.name)+" has “"+esc(c.pl.plan.name||"your plan")+"” ready to start now or at their next week.":"Pick one of your plans to send to "+esc(c.name)+"."} You’ll see their workouts once they start a plan from you. Nothing from before is shared.</div></section><div class="row" style="gap:8px"><button class="pri" style="flex:1" data-a="pasn">${c.pl&&c.pl.plan?"Send a different plan":"Choose a plan"}</button>${c.pl&&c.pl.plan?`<button class="xb" style="flex:1" data-a="pnot">Notes</button>`:""}</div>`+endB;
+  const body=withS(c.S,()=>{const wk=S.week,wo=S.wo||0;
+    const days=S.p.days.map((d,i)=>{const q=DS(i),L=dayEx(i).flatMap(e=>ens(wk,e)),n=L.filter(x=>x.d).length;return `<div class="row sp" style="margin-top:6px"><span>${esc(d.name)}</span><span class="mut">${q.done?"Done"+(q.e?" "+dFmt(q.e):""):n?"In progress · "+n+"/"+L.length+" sets":"Not started"}</span></div>`}).join("");
+    const done=[];Object.keys(S.ds).forEach(k=>{const q=S.ds[k];if(q.done){const[w,d]=k.split(":").map(Number);if(w>wo&&S.p.days[d])done.push([w,d,q.e||0])}});done.sort((a,b)=>b[2]-a[2]||b[0]-a[0]||b[1]-a[1]);
+    const rec=done.slice(0,6).map(([w,d,t])=>{const key=c.id+":"+w+":"+d,open=V.cx===key,S0=S.week;S.week=w;const sm=mkSummary(d),sl=open?setLines(d):"";S.week=S0;const nt=(S.cn||{})[w+":"+d];
+      return `<button class="card day" data-a="pcx" data-k="${key}"><div class="row sp"><h2>${esc(S.p.days[d].name)}</h2><span>${open?"▴":"▾"}</span></div><div class="mut">Week ${w-wo}${t?" · "+dFmt(t):""} · ${sm.done}/${sm.planned} sets · ${n0(sm.vol)} ${WU()}${sm.recs.length?" · "+sm.recs.length+" record"+(sm.recs.length>1?"s":""):""}</div>${nt?`<div class="whyd" style="margin-top:6px">“${esc(nt)}” · ${esc(c.name)}</div>`:""}${open?`<div style="text-align:left">${sl}${sm.recs.length?`<div style="margin-top:8px"><b>New records</b>${sm.recs.map(r=>`<div class="mut">${esc(r.name)}: ${r.label} ${r.val} (was ${r.prev})</div>`).join("")}</div>`:""}</div>`:""}</button>`}).join("");
+    const seen={},lifts=exs().filter(e=>{if(!isW(e)||isA(e)||seen[kn(e.name)])return false;seen[kn(e.name)]=1;return true}).map(e=>[e,predict(e)]).filter(x=>x[1].n>=2).slice(0,6);
+    const pr=lifts.length?lifts.map(([e,p])=>`<div class="row sp" style="margin-top:6px"><span>${esc(e.name)}</span><span class="mut">${n0(p.now)} → ~${n0(p.end)} ${WU()} est. max</span></div>`).join(""):`<div class="mut" style="margin-top:6px">Needs 2 weeks of logs.</div>`;
+    return{plan:S.p.name,w:PW(),W:S.p.weeks,v:S.p.tr.v,days,rec,pr}});
+  const pend=c.pl&&c.pl.plan&&c.pl.version>body.v?(c.pl.mode==="update"?"update waiting for their next week":"new plan sent, not started yet"):"";
+  return hdr("cl","Clients",esc(c.name),"Fitness client since "+dFmt(c.since)+(c.upd?" · synced "+dFmt(Date.parse(c.upd)):""))+msgCard()+
+`<section class="card"><div class="mut">Plan</div><h2>${esc(body.plan)}</h2><div class="mut">Week ${body.w} of ${body.W} · version ${body.v}${pend?" · "+pend:""}</div>
+<button class="pri" style="width:100%;margin-top:12px" data-a="pnot">Notes</button><div class="row" style="gap:8px;margin-top:8px"><button class="xb" style="flex:1;white-space:nowrap" data-a="pup">${V.pask==="pup"?"Tap again":"Send update"}</button><button class="xb" style="flex:1;white-space:nowrap" data-a="pasn">Change plan</button></div>
+<div class="mut" style="margin-top:8px;font-size:12px">${(S.tsrc||{})[c.id]?"Edit “"+esc(tsrcName(c.id))+"” in My plans, then Send update.":"Send update sends the plan you last assigned from My plans."} ${esc(c.name)} switches to it at the start of their next week. Their logs stay.</div></section>
+<section class="card"><h2>This week</h2>${body.days}</section>
+<div class="mut" style="margin:10px 0 6px">Recent workouts · tap to see every set</div>${body.rec||`<section class="card"><div class="mut">No workouts logged yet.</div></section>`}
+<section class="card"><h2>Lifts</h2><div class="mut">Estimated max now → by the end of the plan</div>${body.pr}</section>`+endB;
+}
+function tsrcObj(pid){const k=(S.tsrc||{})[pid];if(!k)return null;if(k==="p")return exs().length&&!S.p.src&&!S.p.tr?S.p:null;return(S.dr||[]).find(d=>d.id===k)||null}
+const tsrcName=pid=>{const o=tsrcObj(pid);return o?mpName(o):"your plan"};
+function noteDays(c){if(c.S)return c.S.p.days;const p=c.pl&&c.pl.plan;return p?p.days:[]}
+function clnPage(){const c=curC();if(!c){V.view="cl";return clPage()}
+  const N=V.tn||{},days=noteDays(c),inp=(k,ph)=>`<input data-tn="${esc(k)}" value="${esc(N[k]||"")}" placeholder="${ph}" maxlength="200">`;
+  return hdr("pcl2",esc(c.name),"Notes for "+esc(c.name),"Short coaching notes. They show on the day and on the exercise card. Saved when you leave a box.")+msgCard()+(days.length?days.map((d,di)=>`<section class="card"><h2>${esc(d.name)}</h2><label class="f" style="margin-top:6px">Day note${inp(nKey(di),"e.g. Keep rest short today")}</label>${d.ex.map(e=>`<label class="f" style="margin-top:6px">${esc(e.name)}${inp(nKey(di,e),"Note for this exercise")}</label>`).join("")}</section>`).join(""):`<section class="card"><div class="mut">Send a plan first, then add notes to it.</div></section>`)}
+function claPage(){const c=curC();if(!c){V.view="cl";return clPage()}
+  const mine=[].concat(exs().length&&!S.p.src&&!S.p.tr?[["p",S.p]]:[],(S.dr||[]).filter(d=>!d.src).map(d=>["d:"+d.id,d]));
+  return hdr("pcl2",esc(c.name),"Send a plan","Pick one of your plans. "+esc(c.name)+" gets their own copy and chooses to start now or at their next week. Their current plan moves to their history.")+msgCard()+
+  (mine.length?mine.map(([k,o])=>`<button class="card day" data-a="pasg" data-k="${esc(k)}"><div class="row sp"><div><h2>${esc(mpName(o))}</h2><div class="mut">${k==="p"?"Your current plan":"Draft"} · ${o.days.length} days · ${o.weeks||12} weeks</div></div><span>›</span></div></button>`).join(""):`<section class="card"><div class="mut">Build a plan in My plans first.</div></section>`)+
+  `<div class="mut" style="font-size:12px">Only plans you built can be sent, not ones added from someone else.</div>`}
+function pinvPage(){const x=TR.inv[TR.inv.length-1];if(!x){V.view="cl";return clPage()}
+  return hdr("cl","Clients","Invite a client","Send this to one person. When they open it and accept, they show up in your clients.")+msgCard()+`<section class="card note"><div class="mut">Invite code</div><div style="font-size:34px;font-weight:700;letter-spacing:5px;margin:6px 0;color:var(--ac)">${esc(x.code)}</div><div class="mut" style="word-break:break-all;font-size:12px">${TLINK+esc(x.code)}</div><div class="row" style="gap:8px;margin-top:10px"><button class="pri" style="flex:2" data-a="pinvs" data-k="${esc(x.code)}">Share link</button><button style="flex:1" data-a="pinvc" data-k="${esc(x.code)}">Copy code</button></div></section>
+<section class="card"><div class="mut">Each code works once and expires after 7 days. A client can have one fitness trainer at a time; if they already have one, they’re asked before switching.</div></section>`}
+
+// ---------- client pages ----------
+function trCard(){
+  if(!prOn())return "";
+  const coach=TR.me&&TR.me.ok?`<button class="card day" data-a="cl"><div class="row sp"><div><h2>Clients</h2><div class="mut">${TR.list?TR.list.length+" client"+(TR.list.length===1?"":"s")+" · ":""}Invite clients, send plans, see their workouts, leave notes</div></div><span>›</span></div></button>`:"";
+  if(S.tr)return coach+`<section class="card"><div class="row sp"><h2>My trainer</h2>${tagH("Fitness")}</div><div style="margin-top:4px">${esc(S.tr.n)}</div><div class="mut">Since ${dFmt(S.tr.since)}. ${esc(S.tr.n)} sees every set you log in plans they send you, and can leave notes. Nothing from before.</div>
+<button style="width:100%;margin-top:10px" data-a="pcend">${V.pask==="pcend"?"Tap again to end":"End pairing"}</button><div class="mut" style="font-size:12px;margin-top:4px">You keep your plan and every log. It just stops getting updates from ${esc(S.tr.n)}.</div></section>`;
+  return coach+`<section class="card"><h2>Trainer</h2><div class="mut">Got an invite code from a trainer? Enter it here.</div><div class="row" style="gap:8px;margin-top:8px"><input id="tcode" style="flex:1;text-transform:uppercase;letter-spacing:2px" autocapitalize="characters" autocomplete="off" placeholder="TR4K9Q" maxlength="9"><button class="pri" data-a="ptgo">Open</button></div>${V.pm3?`<div class="mut" style="margin-top:6px">${esc(V.pm3)}</div>`:""}</section>`;
+}
+function invPage(){const t=V.tinv;if(!t){V.view="prof";return profPage()}
+  if(t.load)return hdr("prof","Back","Trainer invite","")+`<div class="mut">Checking the code…</div>`;
+  if(!t.ok)return hdr("prof","Back","Trainer invite","")+`<section class="card"><div>${t.why==="used"?"This invite has already been used.":t.why==="expired"?"This invite has expired.":t.why==="own"?"That’s your own invite. Send it to your client.":t.why==="net"?"Couldn’t check the code. Check your connection and try again.":"That code isn’t valid."}</div><div class="mut" style="margin-top:6px">Ask your trainer for a new code.</div></section>`;
+  const N=esc(t.trainer_name||"Your trainer"),cur=S.tr?esc(S.tr.n):"";
+  return hdr("prof","Back","Trainer invite","")+`<section class="card note"><div style="font-size:18px"><b>${N}</b> invited you to be their fitness client.</div></section>
+<section class="card"><h2>${N} will be able to</h2><div class="mut" style="margin-top:6px">• See every set, record and prediction in plans they send you<br>• Send you plans and updates (updates start at your next week)<br>• Leave notes on your days and exercises</div>
+<h2 style="margin-top:12px">${N} won’t</h2><div class="mut" style="margin-top:6px">• See anything from before today, or plans you run yourself<br>• Change what you logged</div>
+<h2 style="margin-top:12px">You can</h2><div class="mut" style="margin-top:6px">• End it any time in Profile. You keep your plan and every log.</div></section>
+<label class="f" style="margin-bottom:10px">Your name, as ${N} sees it<input id="tcn" maxlength="40" value="${esc(S.cnm||String(UE||"").split("@")[0])}"></label>
+${t.has_trainer||S.tr?`<div class="mut" style="margin-bottom:8px"><b style="color:var(--ac)">You already have a fitness trainer${cur?" ("+cur+")":""}.</b> Accepting ends that pairing. You keep your plan and logs.</div>`:""}
+${exs().length?`<div class="mut" style="margin-bottom:8px">Your current plan, ${esc(S.p.name)}, stays until you start a plan from ${N}.</div>`:""}
+<div class="row" style="gap:8px"><button style="flex:1" data-a="pdec">Decline</button><button class="pri" style="flex:2" data-a="pacc">${V.pask==="pacc"?"Tap again to switch":"Accept"}</button></div>${V.pm3?`<div class="mut" style="margin-top:8px">${esc(V.pm3)}</div>`:""}`}
+function lockedPlan(){const tr=S.p.tr||{};
+  return hdr("prof","Profile",esc(S.p.name),"From your trainer, "+esc(tr.n||"")+". Sets, days and progression are set by "+esc(tr.n||"them")+". You can still log what you actually did, swap an exercise for a day, and add a one-day extra.")+
+  S.p.days.map(d=>`<section class="card"><h2>${esc(d.name)}</h2>${d.ex.map(e=>`<div class="row sp" style="margin-top:6px"><span>${esc(e.name)}</span><span class="mut">${isC(e)?(e.goal>0?fmt(e.goal)+" "+UL(e):"log only"):isK(e)?e.sets+" × "+fmt(e.goal)+" "+KU():e.sets+" × "+(isT(e)?TS(e.goal):goalT(e,S.week))}</span></div>`).join("")}</section>`).join("")+`<div class="mut" style="font-size:12px;text-align:center">Something not working? Leave a note on your workout for ${esc(tr.n||"your trainer")}.</div>`}
+function trCards(){let h="";
+  if(S.pa)h+=`<section class="card note"><b>New plan from ${esc(S.pa.n)}</b><div class="mut">${esc(S.pa.pl.name||"Plan")} · ${(S.pa.pl.days||[]).length} days · ${S.pa.pl.weeks||12} weeks.${exs().length?" Your current plan moves to History → Plans.":""}</div>${S.pa.later?`<div class="mut" style="margin-top:6px">Starts when you start your next week.</div><button class="xb" style="width:100%;margin-top:8px" data-a="pan">${V.pask==="pan"?"Tap again":"Start it now instead"}</button>`:`<div class="row" style="gap:8px;margin-top:8px"><button class="xb" style="flex:1" data-a="pal">Next week</button><button class="xb" style="flex:1" data-a="pan">${V.pask==="pan"?"Tap again":"Start now"}</button></div>`}</section>`;
+  if(S.pu&&S.p.tr)h+=`<section class="card note"><b>Update from ${esc(S.p.tr.n)}</b><div class="mut">Starts week ${S.pu.wk-(S.wo||0)}. This week stays as it is.</div></section>`;
+  return h?`<div style="margin-top:12px">${h}</div>`:""}
+
+// ---------- swap an exercise for today (everyone) ----------
+const swIn=(wk,di)=>xl(wk,di).filter(x=>x.sw);
+const swdDay=(e,wk,di)=>swIn(wk,di).some(x=>x.sw===e.id);
+function swd(e,k){const x=S.xd;if(!x)return false;for(const key in x)if(key.split(":")[0]==String(k)&&(x[key]||[]).some(y=>y.sw===e.id))return true;return false}
+
+// ---------- wrap existing pages ----------
+const _setup=setup,_prof=profPage,_train=train,_day=dayPage,_ex=exCard,_mp=mpPage,_pick=pickPage,_addX=addX;
+const PVIEWS={cl:clPage,cld:cldPage,cln:clnPage,cla:claPage,pinv:pinvPage,inv:invPage};
+setup=function(){if(PVIEWS[V.view])return PVIEWS[V.view]();if(V.view==="setup"&&V.st==="plan"&&S.p.tr&&!V.edt)return lockedPlan();return _setup()};
+profPage=function(){const h=_prof(),k='<section class="card"><h2>Quick stats</h2>';if(prOn()&&TR.me===null)setTimeout(trLoadMe,0);return h.replace(k,trCard()+k)};
+train=function(){if(applyPending())save();const h=_train(),k='<div style="margin-top:12px">',i=h.indexOf(k);const tl=S.p.tr?`<div class="mut" style="margin-top:4px">Plan from ${esc(S.p.tr.n)}, your trainer · version ${S.p.tr.v}</div>`:"";return i<0?h:h.slice(0,i)+tl+trCards()+h.slice(i)};
+dayPage=function(){let h=_day();const d=S.p.days[V.di];if(!d)return h;
+  if(S.p.tr&&d.tn){const i=h.indexOf("</h1>");if(i>=0)h=h.slice(0,i+5)+`<section class="card note"><div class="mut">Note from ${esc(S.p.tr.n)}</div><div>${esc(d.tn)}</div></section>`+h.slice(i+5)}
+  if(S.p.tr){const key=S.week+":"+V.di,nt=(S.cn||{})[key]||"",box=`<label class="f" style="margin-bottom:12px">Note for ${esc(S.p.tr.n)} (optional)<textarea data-cn="${key}" rows="2" maxlength="300" placeholder="How did it go? Anything hurt or feel off?">${esc(nt)}</textarea></label>`;
+    for(const k of['<button class="pri" style="width:100%" data-a="fin">','<button style="width:100%" data-a="reopen">']){const i=h.indexOf(k);if(i>=0){h=h.slice(0,i)+box+h.slice(i);break}}}
+  return h};
+exCard=function(e,t){let h=_ex(e,t);if(!S.p.tr||!e.tn)return h;const k='<button class="why"',i=h.indexOf(k);return i<0?h:h.slice(0,i)+`<div class="whyd" style="border-left:3px solid var(--ac)"><b>${esc(S.p.tr.n)}:</b> ${esc(e.tn)}</div>`+h.slice(i)};
+mpPage=function(){let h=_mp();if(S.p.tr)h=h.replace('data-a="pplan" data-k="p">Edit<','data-a="pplan" data-k="p">View<');return h};
+pickPage=function(){let h=_pick();if(V.swp){const o=exById(V.swp);h=h.replace(/Extra for [^<]*· this week only, not added to your plan/,"Swap "+esc(o?o.name:"exercise")+" for today only. Your plan doesn’t change.")}return h};
+addX=function(l){_addX(l);if(!V.swp)return;const d=PDd(),x=d&&d.ex[d.ex.length-1];if(x){x.sw=V.swp;const L=(S.logs[S.week]||{})[V.swp];if(L&&!L.some(s=>s.d))delete S.logs[S.week][V.swp]}V.swp=null;V.xm=0;V.view="day";scrollTo(0,0)};
+{const _push=push;push=async function(){await _push();prSoon()}}
+{const _ref=refresh;refresh=async function(){await _ref();clSync()}}
+{const _lu=loadUser;loadUser=async function(){await _lu();TR.me=null;TR.list=null;prHash="";clSync(true);trLoadMe();let c="";try{c=localStorage.getItem("lh_tc")||""}catch(e){}if(c){try{localStorage.removeItem("lh_tc")}catch(e){}tOpen(c)}}}
+{const _on=onSession;onSession=function(ev,s){if(!(s&&s.user)||s.user.id!==U){TR.me=null;TR.list=null;TR.inv=[]}return _on(ev,s)}}
+
+async function tOpen(code){code=tcNorm(code);if(code.length!==6){V.pm3="Enter the 6-letter code.";render();return}
+  V.tinv={code,load:1};V.pask=null;V.pm3="";V.view="inv";scrollTo(0,0);render();
+  try{const r=await sb.rpc("get_invite",{p_code:code});if(r.error)throw r.error;V.tinv=Object.assign({code},r.data||{ok:false})}catch(e){V.tinv={code,ok:false,why:"net"}}
+  try{if(/[?&]t=/.test(location.search))history.replaceState(null,"",location.pathname)}catch(e){}render()}
+function randCode(){let c="";for(let j=0;j<6;j++)c+=SHA[Math.floor(Math.random()*SHA.length)];return c}
+
+// ---------- events ----------
+document.addEventListener("change",ev=>{const t=ev.target;
+  if(t.dataset.cn){S.cn=S.cn||{};const v=t.value.trim();if(v)S.cn[t.dataset.cn]=v;else delete S.cn[t.dataset.cn];save();return}
+  if(t.dataset.tn!=null){const c=curC();if(!c)return;V.tn=V.tn||{};const v=t.value.trim();if(v)V.tn[t.dataset.tn]=v;else delete V.tn[t.dataset.tn];
+    const N=Object.assign({},V.tn);sb.rpc("set_notes",{p_id:c.id,p_notes:N}).then(r=>{V.pm2=r.error?"Couldn’t save notes. Check your connection.":"Notes saved.";if(!r.error&&c.pl)c.pl.notes=N;if(V.view==="cln"){const m=document.querySelector("#app .card.note");if(!m)render()}})}});
+document.addEventListener("click",async ev=>{const b=ev.target.closest&&ev.target.closest("button[data-a]");if(!b)return;const a=b.dataset.a,k=b.dataset.k;
+  const P=["cl","clr","pcl","pcl2","pcx","pup","pasn","pasg","pnot","pend","pinv","pinvs","pinvc","pinvx","ptgo","pacc","pdec","pcend","pan","pal","swp"];
+  if(!P.includes(a)){V.pask=null;if(["prof","back","mp"].includes(a)){V.pm2="";V.pm3=""}return}
+  ev.stopImmediatePropagation();
+  const two=x=>{if(V.pask===x){V.pask=null;return true}V.pask=x;return false},go=v=>{V.view=v;scrollTo(0,0)},rpc=async(f,p)=>{const r=await sb.rpc(f,p);if(r.error)throw r.error;return r.data};
+  if(!["pup","pend","pinvx","pcend","pan","pacc"].includes(a))V.pask=null;
+  try{
+  if(a==="swp"){V.view="pick";V.xm=1;V.swp=b.dataset.e;V.pd=V.di;V.q="";V.lg="All";V.added=0;V.cf=null;scrollTo(0,0)}
+  else if(a==="cl"){V.pm2="";go("cl");if(!TR.busy)clLoad()}
+  else if(a==="clr"){clLoad()}
+  else if(a==="pcl"){V.ci=+k;V.pm2="";V.cx=null;go("cld")}
+  else if(a==="pcl2"){go("cld")}
+  else if(a==="pcx"){V.cx=V.cx===k?null:k}
+  else if(a==="pnot"){const c=curC();V.tn=Object.assign({},(c&&c.pl&&c.pl.notes)||{});V.pm2="";go("cln")}
+  else if(a==="pasn"){V.pm2="";go("cla")}
+  else if(a==="pasg"){const c=curC();const o=k==="p"?S.p:(S.dr||[]).find(d=>"d:"+d.id===k);if(c&&o){V.pm2="Sending…";render();const v=await rpc("send_plan",{p_id:c.id,p_plan:shPayload(o),p_mode:"assign"});S.tsrc=S.tsrc||{};S.tsrc[c.id]=k==="p"?"p":o.id;save();V.pm2="Sent “"+mpName(o)+"” to "+c.name+". They’ll start it now or at their next week.";await clLoad();go("cld")}}
+  else if(a==="pup"){const c=curC();if(c&&two("pup")){const o=tsrcObj(c.id);if(!o){V.pm2="Use Change plan to pick which of your plans to send.";}else{const v=await rpc("send_plan",{p_id:c.id,p_plan:shPayload(o),p_mode:"update"});V.pm2="Update sent. "+c.name+" switches to it when they start their next week.";await clLoad()}}}
+  else if(a==="pend"){const c=curC();if(c&&two("pend")){await rpc("end_pairing",{p_id:c.id});if(S.tsrc)delete S.tsrc[c.id];save();V.pm2="Pairing with "+c.name+" ended. They keep their plan and logs.";V.ci=null;go("cl");await clLoad()}}
+  else if(a==="pinv"){let ok=0;for(let t=0;t<6&&!ok;t++){const r=await sb.from("trainer_invites").insert({code:randCode()});if(!r.error)ok=1;else if(r.error.code!=="23505")throw r.error}V.pm2="";await clLoad();go("pinv")}
+  else if(a==="pinvs"||a==="pinvc"){const u=a==="pinvc"?k:TLINK+k;let done=0;if(a==="pinvs"&&navigator.share){try{await navigator.share({title:"Lionheart Lifting invite",text:"Join me on Lionheart Lifting as my client. Code "+k+".",url:TLINK+k});done=1}catch(e){if(e&&e.name==="AbortError")return}}
+    if(!done){try{await navigator.clipboard.writeText(u);V.pm2=(a==="pinvc"?"Code":"Link")+" copied."}catch(e){V.pm2="Copy this: "+u}}}
+  else if(a==="pinvx"){if(two("ix"+k)){const r=await sb.from("trainer_invites").delete().eq("code",k);if(r.error)throw r.error;V.pm2="Invite cancelled.";await clLoad()}else V.pask="ix"+k}
+  else if(a==="ptgo"){tOpen((document.getElementById("tcode")||{}).value);return}
+  else if(a==="pdec"){V.tinv=null;V.pm3="Invite declined.";go("prof")}
+  else if(a==="pacc"){const t=V.tinv;if(!t||!t.ok)return;if((t.has_trainer||S.tr)&&!two("pacc")){render();return}
+    const nm=String((document.getElementById("tcn")||{}).value||"").trim().slice(0,40);V.pm3="Joining…";render();
+    const d=await rpc("accept_invite",{p_code:t.code,p_name:nm});if(S.tr)stripTrainer();S.cnm=nm;S.tr={pid:d.id,n:d.trainer_name||t.trainer_name||"Your trainer",kind:d.kind||"fitness",since:Date.now(),pv:0};
+    V.tinv=null;V.pm3="";V.msg="You’re now "+S.tr.n+"’s client. Their plan shows up here when they send it.";save();go("train");clSync(true)}
+  else if(a==="pan"){if(S.pa&&two("pan")){const x=S.pa;delete S.pa;startTrainerPlan(x.pl,x.v);save();prSoon()}}
+  else if(a==="pal"){if(S.pa){S.pa.later=1;S.pa.wk=S.week+1;save()}}
+  else if(a==="pcend"){if(S.tr&&two("pcend")){const n=S.tr.n;await rpc("end_pairing",{p_id:S.tr.pid});delete S.tr;stripTrainer();save();V.msg="";V.pm3="Pairing with "+n+" ended. Your plan and logs are yours."}}
+  }catch(e){const m="That didn’t work. Check your connection and try again.";if(["inv"].includes(V.view))V.pm3=m;else V.pm2=m;V.pask=null}
+  render()},true);
+
+function swName(id){const o=exById(id);return o?o.name:"an exercise"}
+function swNote(e,di){const x=swIn(S.week,di).find(y=>y.sw===e.id);if(!x)return exCard(e,"");return exCard(x,"Swapped in for "+esc(e.name)+" · today only")+`<div style="margin:-6px 0 12px;text-align:right"><button class="lnk" data-a="xrm" data-e="${x.id}">${V.ask==="xrm"+x.id?"Tap again to undo and remove its sets":"Undo swap"}</button></div>`}
+function swLink(e,s){if(s.done)return "";const L=(S.logs[S.week]||{})[e.id];if(L&&L.some(q=>q.d))return "";return `<div style="margin:-6px 0 12px;text-align:right"><button class="lnk" data-a="swp" data-e="${e.id}">⇄ Swap for today</button></div>`}
+{let c="";try{c=new URLSearchParams(location.search).get("t")||""}catch(e){}c=tcNorm(c);if(c.length===6){try{localStorage.setItem("lh_tc",c)}catch(e){}}}
+{const _au=authScreen;authScreen=function(){let h=_au();let c="";try{c=localStorage.getItem("lh_tc")||""}catch(e){}return c?h.replace("Sign in to save your training to your account.","Sign in or create an account to accept your trainer invite."):h}}
+
 render();
 </script></body></html>
