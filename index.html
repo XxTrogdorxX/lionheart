@@ -58,6 +58,7 @@ button.day.ok{background:var(--okbg);border-color:var(--ok)}
 .svb{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;gap:8px;align-items:center;max-width:520px;margin:0 auto;padding:8px 12px;background:var(--card);border-top:1px solid var(--line)}.svb span{flex:1}.svb button{min-height:40px;padding:6px 14px}button:disabled{opacity:.45}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .rtb{position:fixed;left:12px;right:12px;max-width:496px;margin:0 auto;z-index:7;display:flex;gap:8px;align-items:center;padding:10px 12px;background:var(--card);border:1px solid var(--ac);border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.45)}.rtb>span{flex:1;display:flex;flex-direction:column;line-height:1.2}.rtb b{font-size:24px;font-variant-numeric:tabular-nums}.rtb .mut{font-size:13px}.rtb button{min-height:40px;padding:6px 12px}.rtb.go{background:var(--ac);color:var(--on);animation:rtf .9s ease-in-out 4}.rtb.go .mut{color:var(--on)}.rtk{font-size:13px;font-weight:700;color:var(--ac);margin-bottom:1px}.rtb.go .rtk{color:var(--on)}@keyframes rtf{50%{opacity:.5}}
+.psh{margin:18px 4px 6px;font-size:14px;font-weight:600;color:var(--mut)}.plist{padding:0;overflow:hidden}.prow{display:flex;width:100%;gap:10px;justify-content:space-between;align-items:center;text-align:left;border:0;border-radius:0;background:none;padding:12px 14px;min-height:58px;border-top:1px solid var(--line)}.prow:first-child{border-top:0}.prow b{display:block;font-weight:600}.prow small{display:block;color:var(--mut);font-size:13px;margin-top:2px}.prow:active{background:var(--line)}
 </style></head><body><main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -83,7 +84,7 @@ function fresh(){
   return s;
 }
 try{const x=localStorage.getItem("lh1");S=x?JSON.parse(x):fresh()}catch(e){S=fresh()}
-const VER="2.28";
+const VER="2.29";
 function migrate(s){const v=s.v||1;
   if(s.p&&s.p.eq&&s.p.eq.Timed==null)s.p.eq.Timed=s.p.timeInc||15;
   if(s.p&&s.p.eq&&s.p.eq.Carry==null)s.p.eq.Carry=10;
@@ -989,7 +990,7 @@ function commitDays(days){
 function addX(l){const d=PDd();if(!d)return;const cd=l[2]==="Cardio";if(!cd&&!(l[2] in S.p.eq))S.p.eq[l[2]]=ldi(l[2]);const tm=l[2]==="Timed";
   d.ex.push(cd?{id:"x"+Date.now()+"_"+(V.added||0),name:l[0],eq:"Cardio",cu:cuOf(l),start:0,goal:0,sets:1,ramp:[]}:{id:"x"+Date.now()+"_"+(V.added||0),name:l[0],eq:l[2],start:0,goal:tm?45:l[2]==="Carry"?(KU()==="m"?25:75):8,sets:3,ramp:[],...(l[5]&&!tm&&l[2]!=="Carry"?{as:1}:{})});if(V.xm){const o=d.ex[d.ex.length-1];if(!cd&&!tm)o.start=lastW(o.name)}V.added=(V.added||0)+1}
 function navBar(){
-  const v=V.view,it=[exs().length?["back","Train",v==="train"]:["gs","Setup",v==="start"],["prof","Profile",v==="prof"||v==="hist"||v==="mov"||v==="setup"||v==="ppl"||v==="pred"||v==="mp"||v==="mpnew"||["cl","cld","cln","cla","pinv","inv"].includes(v)]];
+  const v=V.view,it=[exs().length?["back","Train",v==="train"]:["gs","Setup",v==="start"],["prof","Profile",v==="prof"||v==="hist"||v==="mov"||v==="setup"||v==="ppl"||v==="pred"||v==="mp"||v==="mpnew"||["cl","cld","cln","cla","pinv","inv","trnr"].includes(v)]];
   return `<div style="height:84px"></div><nav class="nav">${it.map(x=>`<button class="${x[2]?"sel":""}" data-a="${x[0]}">${x[1]}</button>`).join("")}</nav>`;
 }
 function render(){
@@ -1522,6 +1523,36 @@ document.addEventListener("click",async ev=>{const b=ev.target.closest&&ev.targe
   else if(a==="pcend"){if(S.tr&&two("pcend")){const n=S.tr.n;await rpc("end_pairing",{p_id:S.tr.pid});delete S.tr;stripTrainer();save();V.msg="";V.pm3="Pairing with "+n+" ended. Your plan and logs are yours."}}
   }catch(e){const m="That didn’t work. Check your connection and try again.";if(["inv"].includes(V.view))V.pm3=m;else V.pm2=m;V.pask=null}
   render()},true);
+
+// ===== Profile, grouped (v2.29) =====
+function pRow(a,t,h,x){return `<button class="prow" data-a="${a}"${x||""}><span><b>${t}</b>${h?`<small>${h}</small>`:""}</span><span class="mut">›</span></button>`}
+const pSec=(t,rows)=>rows?`<div class="psh">${t}</div><section class="card plist">${rows}</section>`:"";
+function trnrPage(){return hdr("prof","Profile",S.tr?"My trainer":"Join a trainer","")+trCard().replace(/<button class="card day" data-a="cl">[\s\S]*?<\/button>/,"")}
+profPage=function(){
+  if(prOn()&&TR.me===null)setTimeout(trLoadMe,0);
+  let wk=0,wo=0,vol=0;
+  Object.keys(S.logs).forEach(w=>{if(Object.values(S.logs[w]||{}).some(L=>L.some(s=>s.d)))wk++});
+  Object.values(S.ds||{}).forEach(d=>{if(d.done)wo++});
+  Object.values(movs()).forEach(m=>{if(!m.t&&!m.c&&!m.as)msets(m).forEach(s=>{vol+=s.w*s.r})});
+  const stat=(l,v)=>`<div class="card rec"><div class="mut">${l}</div><div class="big">${v}</div></div>`,has=exs().length,nd=(S.dr||[]).length;
+  const training=(has?pRow("pplan","Current plan",esc(S.p.name||"My Plan")+" · week "+PW()+" of "+S.p.weeks+(S.p.tr?" · from "+esc(S.p.tr.n):"")):"")+
+    pRow("mp","My plans",nd?nd+" draft"+(nd>1?"s":"")+" · build, share and reuse":"Build, share and reuse plans")+
+    pRow("hnav","History","Records and graphs for every movement")+
+    (has?pRow("pred","Predictions","Where each lift is headed"):"");
+  let coach="";
+  if(prOn()){if(TR.me&&TR.me.ok)coach+=pRow("cl","Clients",TR.list?TR.list.length+" client"+(TR.list.length===1?"":"s"):"Invite clients, send plans, leave notes");
+    coach+=S.tr?pRow("trnr","My trainer",esc(S.tr.n)+" · since "+dFmt(S.tr.since)):pRow("trnr","Join a trainer","Have an invite code? Enter it here")}
+  else if(typeof PVCO!=="undefined")coach=pRow("pvx","Clients","2 clients (sample)")+pRow("pvx","Join a trainer","Have an invite code? Enter it here");
+  const app=(has?pRow("setup","Settings","Units, rest timer, equipment, backups"):"")+pRow("tutp","How Lionheart works","Logging, RIR and how weights change");
+  const a=acct()||`<section class="card"><h2>Account</h2><div class="mut">Not signed in. Your data is saved on this phone only.</div></section>`;
+  return `<h1>Profile</h1>${SBON&&U?`<div class="mut">${esc(UE)}</div>`:""}
+<section class="card" style="margin-top:12px"><div class="g" style="grid-template-columns:1fr 1fr 1fr;margin:0">${stat("Weeks trained",wk)}${stat("Workouts",wo)}${stat("Volume ("+WU()+")",n0(vol))}</div></section>`+
+  pSec("Training",training)+pSec("Coaching",coach)+pSec("Account &amp; app",app)+a;
+};
+PVIEWS.trnr=trnrPage;
+document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("button[data-a]");if(!b)return;const a=b.dataset.a;
+  if(a==="trnr"){ev.stopImmediatePropagation();V.pm3="";V.view="trnr";scrollTo(0,0);render()}
+  else if(a==="pvx"){ev.stopImmediatePropagation()}},true);
 
 function swName(id){const o=exById(id);return o?o.name:"an exercise"}
 function swNote(e,di){const x=swIn(S.week,di).find(y=>y.sw===e.id);if(!x)return exCard(e,"");return exCard(x,"Swapped in for "+esc(e.name)+" · today only")+`<div style="margin:-6px 0 12px;text-align:right"><button class="lnk" data-a="xrm" data-e="${x.id}">${V.ask==="xrm"+x.id?"Tap again to undo and remove its sets":"Undo swap"}</button></div>`}
