@@ -84,7 +84,7 @@ function fresh(){
   return s;
 }
 try{const x=localStorage.getItem("lh1");S=x?JSON.parse(x):fresh()}catch(e){S=fresh()}
-const VER="2.29";
+const VER="2.30";
 function migrate(s){const v=s.v||1;
   if(s.p&&s.p.eq&&s.p.eq.Timed==null)s.p.eq.Timed=s.p.timeInc||15;
   if(s.p&&s.p.eq&&s.p.eq.Carry==null)s.p.eq.Carry=10;
@@ -294,11 +294,13 @@ function cwhy(e,wk){
 }
 function kwhy(e,wk){const F=fmt,u=KU(),P=a=>pk(e,wk,a),x=kw(e,wk),T=+e.goal||0,W=x.w;
   if(wtype(wk)==="d")return{l:P(["Deload week: lighter carries on purpose.","Easy week. Lighter weight, same distance."]),d:"Weight is about "+dlv().w+"% lighter this week. Next week picks up where you left off."};
+  if(x.k==null&&W>0&&cwOK(e,W))return{l:P(["Carried over from your history: "+F(W)+" "+WU()+".","Starting where you left off: "+F(W)+" "+WU()+"."]),d:cwTxt(e,W)+" Weight is the total in both hands."};
   if(x.k==null)return W>0?{l:P(["Starting at "+F(W)+" "+WU()+". Carry it "+F(T)+" "+u+".","First carries: "+F(W)+" "+WU()+" for "+F(T)+" "+u+"."]),d:"No earlier carries are logged, so this is your starting weight. Weight is the total in both hands."}:{l:P(["Pick a weight and carry it "+(T>0?F(T)+" "+u:"as far as you can")+".","First time here. Choose a weight you can carry with good posture."]),d:"Whatever weight you log becomes the starting point. Enter the total in both hands ("+(S.wu==="kg"?"two 20s = 40":"two 50s = 100")+")."};
   const last="Last logged (week "+pwk(x.k)+"): about "+F(x.a)+" "+WU()+". ";
   return x.hit&&W>x.a+1e-6?{l:P(["Every trip made it. Up to "+F(W)+" "+WU()+".","All trips done! Adding weight: "+F(W)+" "+WU()+"."]),d:last+"Every trip reached "+F(T)+" "+u+", so the weight goes up one step to "+F(W)+" "+WU()+"."}:{l:P(["Same weight again. Finish every trip to move up.","Stay at "+F(W)+" "+WU()+". Make every trip and it goes up."]),d:last+"Not every trip reached "+F(T)+" "+u+", so the weight stays at "+F(W)+" "+WU()+" until they do."}}
 function awhy(e,wk){const F=fmt,P=a=>pk(e,wk,a),x=asx(e,wk),W=x.w,last=x.k!=null?"Last logged (week "+pwk(x.k)+"): "+(x.a>0?F(x.a)+" "+WU()+" of help":"no help")+", goal "+x.pr+" reps. ":"",how=" Assisted means the weight helps you, so less weight is harder.";
   if(x.dl)return{l:P(["Deload week: a little more help on purpose.","Easy week. One step more help, "+F(W)+" "+WU()+"."]),d:"Deload weeks add one step of help ("+F(W)+" "+WU()+"). Next week picks up where you left off."+how};
+  if(x.t==="start"&&W>0&&cwOK(e,W))return{l:P(["Carried over from your history: "+F(W)+" "+WU()+" of help.","Starting where you left off: "+F(W)+" "+WU()+" of help."]),d:cwTxt(e,W)+how};
   if(x.t==="start")return W>0?{l:P(["Starting with "+F(W)+" "+WU()+" of help. Log it and we'll take it from here.","First week: "+F(W)+" "+WU()+" of help. Less help = harder."]),d:"No earlier sets logged, so this is your starting help."+how}:{l:P(["Pick the help you need for clean reps. Less help = harder.","First time here. Choose an assistance you can do with good form."]),d:"Enter the weight the machine (or band) helps you with. Whatever you log becomes the starting point, and the app takes help away as you get stronger."+how};
   if(x.t==="miss"||x.t==="zmiss")return{l:P(["Welcome back! "+(W>0?"A bit more help to ease in.":"Same reps to ease back in."),"Good to see you. "+(W>0?F(W)+" "+WU()+" of help today.":"Easing back in.")]),d:last+"You missed "+x.miss+" week"+(x.miss>1?"s":"")+", so "+(W>0?"the help goes up one step to "+F(W)+" "+WU()+".":"the rep goal stays at "+x.r+".")};
   if(x.t==="down")return{l:P(["Every rep hit. Less help: "+F(W)+" "+WU()+".","Stronger! Help drops to "+F(W)+" "+WU()+".","You earned it. One step less help: "+F(W)+" "+WU()+"."]),d:last+"Every set hit its reps at your goal RIR or easier, so the help comes down one step to "+F(W)+" "+WU()+"."+how};
@@ -323,7 +325,7 @@ function why(e,wk){
   if(e.nw&&e.nw.wk===wk)return{l:P(["New max locked in. Weight set from your test.","New max in the books. Your weight is updated.","Great test! Training weight now matches your new max.","Stronger than before. Weight set from your test."]),d:"You accepted the update after your max test, so this week's working weight is "+F(e.nw.w)+" "+WU()+"."};
   const mm=meth(e);
   if(mm==="f")return W0>0?{l:P(["Fixed weight: "+F(W0)+" "+WU()+". Focus on clean reps.","Steady at "+F(W0)+" "+WU()+". Same as always.","Weight stays at "+F(W0)+" "+WU()+". Make it smooth."]),d:"This exercise uses a fixed weight, so it stays at "+F(W0)+" "+WU()+" until you change it in Profile → Current plan."}:{l:"Fixed weight: set the weight in Profile → Current plan.",d:"Fixed weight never changes on its own, so it needs a starting weight from you."};
-  if(mm==="p"){const pc=e.pct||75;return e.rm>0?{l:P([pc+"% of your max: "+F(W0)+" "+WU()+".","Working at "+pc+"% today. "+F(W0)+" "+WU()+".","Max-based weight: "+F(W0)+" "+WU()+" ("+pc+"%)."]),d:"Your 1RM is "+F(e.rm)+" "+WU()+" and this lift uses "+pc+"%, so the weight is "+F(W0)+" "+WU()+". A max test week can update your 1RM."}:{l:"Add your 1RM for this lift in Profile → Current plan to get a weight.",d:"Percent of 1RM needs a max. Set it in Profile → Current plan → Advanced options."}}
+  if(mm==="p"){const pc=e.pct||75;return e.rm>0?{l:P([pc+"% of your max: "+F(W0)+" "+WU()+".","Working at "+pc+"% today. "+F(W0)+" "+WU()+".","Max-based weight: "+F(W0)+" "+WU()+" ("+pc+"%)."]),d:"Your 1RM is "+F(e.rm)+" "+WU()+(e.cw&&e.cw.rm===e.rm?" (estimated from your last "+e.cw.n+")":"")+" and this lift uses "+pc+"%, so the weight is "+F(W0)+" "+WU()+". A max test week can update your 1RM."}:{l:"Add your 1RM for this lift in Profile → Current plan to get a weight.",d:"Percent of 1RM needs a max. Set it in Profile → Current plan → Advanced options."}}
   if(mm==="l"||mm==="d"){
     const x=mm==="l"?lin(e,wk):dbl(e,wk);
     if(x){
@@ -340,6 +342,7 @@ function why(e,wk){
     }
   }
   const p=prev(e,wk);
+  if(!p&&W0>0&&cwOK(e,W0))return{l:P(["Picked up from your history: "+F(W0)+" "+WU()+".","Carried over from your last "+e.cw.n+". Log it and we'll adjust.","Starting where you left off: "+F(W0)+" "+WU()+"."]),d:cwTxt(e,W0)};
   if(!p)return W0>0?{l:P(["Your starting weight. Log your sets and we'll build from here.","Starting point set. Lift and we'll take it from here.","Here's where you begin. Log it and we'll adjust.","Day one weight. Log your sets and watch it build."]),d:"No earlier sets logged, so this is your starting weight of "+F(W0)+" "+WU()+"."}:{l:P(["Fresh start! Log what you lift and we'll build from here.","New exercise. Pick a weight and we'll learn from it.","Start where you feel good. We'll build from here.","First time lifting this. Log it and we'll dial it in."]),d:"No weight set yet. Whatever you log becomes the starting point for next week's suggestion."};
   const Gn=gW(e,wk),Gp=gW(e,p.k),same=Gn===Gp,c=calc(e,p.w,Gn,same?.1:.2);let miss=0;
   for(let k=p.k+1;k<wk;k++)if(!skipWk(e,k))miss++;
@@ -555,7 +558,7 @@ async function shActive(on){const o=shSrc();if(!o||!o.sh)return;
 async function shSend(){const o=shSrc();if(!o||!o.sh)return;const url=SHLINK+o.sh.c,name=o.name||o.n||"My Plan";
   try{if(navigator.share){await navigator.share({title:name,text:"Here’s my Lionheart Lifting plan “"+name+"”. Code "+o.sh.c+".",url});return}}catch(e){if(e&&e.name==="AbortError")return}
   try{await navigator.clipboard.writeText(url);V.shm="Link copied."}catch(e){V.shm="Copy this link: "+url}render()}
-function shOpen(c){V.shc=c;V.shd=undefined;V.shErr="";V.shStep=null;V.shw={};V.view="shv";V.shAuth=0;try{localStorage.setItem("lh_shc",c)}catch(e){}scrollTo(0,0);render();shLoad(c)}
+function shOpen(c){V.shc=c;V.shd=undefined;V.shErr="";V.shStep=null;V.shw={};V.shcw={};V.view="shv";V.shAuth=0;try{localStorage.setItem("lh_shc",c)}catch(e){}scrollTo(0,0);render();shLoad(c)}
 async function shLoad(c){V.shL=1;try{const d=await SHB.get(c);if(V.shc!==c)return;V.shd=d;V.shErr=""}catch(e){if(V.shc!==c)return;V.shErr="Couldn’t load this plan. Check your connection and try again."}V.shL=0;render()}
 function shClear(){V.shc=null;V.shd=undefined;V.shStep=null;V.shw={};V.shAuth=0;try{localStorage.removeItem("lh_shc")}catch(e){}try{if(/[?&]p=/.test(location.search))history.replaceState(null,"",location.pathname)}catch(e){}}
 const shKind=(e,P)=>e.eq==="Timed"||e.eq==="Cardio"?null:e.eq==="Carry"?"c":e.as?"a":(e.pm||P.pm)==="p"?"p":"w";
@@ -575,7 +578,7 @@ function shView(){
   if(V.shStep==="w"&&V.auth==="app"){const seen={},rows=[];P.days.forEach(dd=>dd.ex.forEach(e=>{const k=kn(e.name),t=shKind(e,P);if(!t||seen[k])return;seen[k]=1;rows.push([k,e,t])}));
     const lab={w:"Starting weight",a:"Starting help",c:"Carry weight (total)",p:"1RM (max single)"};
     const t1=tw.includes("1");
-    return head+`<section class="card"><h2>Your starting weights</h2><div class="mut">In ${WU()}. Leave any blank to enter it as you lift.${t1?" Week 1 is a max test, so test lifts can stay blank: you’ll work up by feel and the app sets your weights from it.":""}</div>${rows.map(([k,e,t])=>`<label class="f" style="margin-top:8px">${esc(e.name)} <span class="mut">· ${lab[t]}${e.tl&&t1?" · tested week 1":""}</span><input data-sw="${esc(k)}" inputmode="decimal" placeholder="${t==="p"?"1RM":"blank = as you lift"}" value="${esc((V.shw||{})[k]||"")}"></label>`).join("")||'<div class="mut" style="margin-top:8px">No weights to set in this plan.</div>'}</section>
+    return head+`<section class="card"><h2>Your starting weights</h2><div class="mut">In ${WU()}. ${Object.keys(V.shcw||{}).length?"Filled in from your history where we could. Change anything, or clear a box to enter it as you lift.":"Leave any blank to enter it as you lift."}${t1?" Week 1 is a max test, so test lifts can stay blank: you’ll work up by feel and the app sets your weights from it.":""}</div>${rows.map(([k,e,t])=>`<label class="f" style="margin-top:8px">${esc(e.name)} <span class="mut">· ${lab[t]}${e.tl&&t1?" · tested week 1":""}</span><input data-sw="${esc(k)}" inputmode="decimal" placeholder="${t==="p"?"1RM":"blank = as you lift"}" value="${esc((V.shw||{})[k]||"")}"></label>`).join("")||'<div class="mut" style="margin-top:8px">No weights to set in this plan.</div>'}</section>
 ${exs().length?`<div class="mut" style="margin-bottom:8px">${V.ask==="shadd"?"<b style=\"color:var(--ac)\">Tap again to confirm.</b> ":""}Adding this closes out your current plan. It stays in History → Plans and you can reuse it any time.</div>`:""}
 <div class="row" style="gap:8px"><button style="flex:1" data-a="shback">Back</button><button class="pri" style="flex:2" data-a="shadd">${V.ask==="shadd"?"Tap again to add":"Add plan"}</button></div>`}
   const days=P.days.map(dd=>`<section class="card"><h2>${esc(dd.name)}</h2>${dd.ex.map(e=>`<div class="row sp" style="margin-top:6px"><span>${esc(e.name)}</span><span class="mut">${shGoal(e,P)}</span></div>`).join("")}</section>`).join("");
@@ -584,7 +587,7 @@ ${exs().length?`<div class="mut" style="margin-bottom:8px">${V.ask==="shadd"?"<b
 }
 function shAdd(){const d=V.shd;if(!d||!d.plan)return;const P=d.plan,w=V.shw||{},du=P.du||"mi",me=dU();if(exs().length)closeOut();
   const conv=e=>{let g=+e.goal||0;if(du!==me){if(e.eq==="Cardio"&&(e.cu||"d")==="d")g=+(du==="mi"?g*1.609344:g/1.609344).toFixed(1);if(e.eq==="Carry")g=Math.round(du==="mi"?g*.3048:g/.3048)}return g};
-  commitDays(P.days.map(dd=>({name:dd.name,ex:dd.ex.map(e=>{const k=shKind(e,P),v=+w[kn(e.name)]||0,x=Object.assign({},e,{goal:conv(e),start:0});if(k==="p")x.rm=v;else if(k)x.start=v;return x})})));
+  commitDays(P.days.map(dd=>({name:dd.name,ex:dd.ex.map(e=>{const k=shKind(e,P),v=+w[kn(e.name)]||0,x=Object.assign({},e,{goal:conv(e),start:0}),cs=(V.shcw||{})[kn(e.name)];if(k==="p")x.rm=v;else if(k)x.start=v;if(cs){if(v>0&&Math.abs(v-cs.v)<1e-9)x.cw=cs.cw;else if(!(v>0))x.cwd=1}return x})})));
   S.p.name=uniqueName(P.name);S.p.weeks=P.weeks||12;if(P.rir!=null)S.p.rir=P.rir;if(P.plat)S.p.plat=P.plat;
   ["wt","dl"].forEach(k=>{if(P[k])S.p[k]=Object.assign({},P[k]);else delete S.p[k]});if(P.wv)S.p.wv=P.wv.slice();else delete S.p.wv;if(P.pm)S.p.pm=P.pm;else delete S.p.pm;
   S.p.src={c:d.code||V.shc,a:d.author||"",u:d.updated||null};
@@ -978,13 +981,13 @@ function wizPage(){
   if(st===0)return head+`<h1 style="margin-top:8px">How detailed do you want to be?</h1><div class="mut" style="margin-bottom:10px">You can change all of this later in Profile → Current plan.</div><button class="card day" data-a="wmode" data-m="b"><div class="row sp"><div><h2>Basic</h2><div class="mut">Days, exercises, goals and starting weights.</div></div><span>›</span></div></button><button class="card day" data-a="wmode" data-m="a"><div class="row sp"><div><h2>Advanced</h2><div class="mut">Everything in Basic, plus deload weeks, 1-rep-max test weeks and rep waves.</div></div><span>›</span></div></button>`;
   if(st===1)return head+`<h1>How many days a week?</h1><div class="mut">Pick the days you plan to train, then name them.</div><div class="chips" style="margin:10px 0">${[1,2,3,4,5,6,7].map(n=>`<button class="${n===w.n?"sel":""}" data-a="wn" data-i="${n}">${n}</button>`).join("")}</div>${w.days.map((d,i)=>`<section class="card">${f("Day "+(i+1)+" name",`days.${i}.name`,d.name)}</section>`).join("")}`+next(["wnext","Next"]);
   if(st===2)return head+`<h1>Choose your exercises</h1><div class="mut">Add exercises to each day from the library, or make your own.</div>`+w.days.map((d,i)=>`<section class="card"><h2>${esc(d.name)}</h2>${d.ex.map((e,j)=>`<div class="row sp" style="margin-top:8px">${e.c?`<input style="flex:1" data-w="days.${i}.ex.${j}.name" value="${esc(e.name)}">`:`<span>${esc(e.name)} <span class="mut">· ${esc(e.eq)}</span></span>`}<button data-a="wrx" data-i="${i}" data-j="${j}" aria-label="Remove">✕</button></div>`).join("")}<button class="xb" style="width:100%;margin-top:10px" data-a="wlib" data-i="${i}">Add exercise</button></section>`).join("")+next(["wnext","Next"]);
-  if(st===3)return head+`<h1>Set your goals</h1><div class="mut">Choose sets and goal reps for each movement. If you don't know your starting weight yet, leave it at 0 and enter it as you lift.</div>`+w.days.map((d,i)=>d.ex.length?`<h2 style="margin:14px 0 6px">${esc(d.name)}</h2>`+d.ex.map((e,j)=>{const b=`days.${i}.ex.${j}.`,tm=e.eq==="Timed";if(e.eq==="Cardio")return `<section class="card"><h2>${esc(e.name)}</h2><div class="g"><label class="f">Measure<select data-w="${b}cu">${CUO.map(q=>`<option value="${q[0]}"${q[0]===(e.cu||"d")?" selected":""}>${q[0]==="d"?"Distance ("+dU()+")":q[1]}</option>`).join("")}</select></label>${f("Sessions",b+"sets",e.sets,1)}${f("Target ("+UL(e)+", 0 = just log)",b+"goal",e.goal||0,1)}</div></section>`;return `<section class="card"><h2>${esc(e.name)}</h2><div class="g"><label class="f">Equipment<select data-w="${b}eq">${eqs.map(q=>`<option ${q===e.eq?"selected":""}>${esc(q)}</option>`).join("")}</select></label>${f("Sets",b+"sets",e.sets,1)}${f(tm?"Goal (sec)":e.eq==="Carry"?"Distance per trip ("+KU()+")":"Goal reps",b+"goal",e.goal,1)}${tm?"":f(e.as?"Start help ("+WU()+")":"Start weight",b+"start",e.start,1)}</div></section>`}).join(""):"").join("")+next(["wnext","Next"]);
+  if(st===3)return head+`<h1>Set your goals</h1><div class="mut">Choose sets and goal reps for each movement. Leave a weight at 0 and the app starts you from your last logged weight for that movement, or you enter it as you lift.</div>`+w.days.map((d,i)=>d.ex.length?`<h2 style="margin:14px 0 6px">${esc(d.name)}</h2>`+d.ex.map((e,j)=>{const b=`days.${i}.ex.${j}.`,tm=e.eq==="Timed";if(e.eq==="Cardio")return `<section class="card"><h2>${esc(e.name)}</h2><div class="g"><label class="f">Measure<select data-w="${b}cu">${CUO.map(q=>`<option value="${q[0]}"${q[0]===(e.cu||"d")?" selected":""}>${q[0]==="d"?"Distance ("+dU()+")":q[1]}</option>`).join("")}</select></label>${f("Sessions",b+"sets",e.sets,1)}${f("Target ("+UL(e)+", 0 = just log)",b+"goal",e.goal||0,1)}</div></section>`;return `<section class="card"><h2>${esc(e.name)}</h2><div class="g"><label class="f">Equipment<select data-w="${b}eq">${eqs.map(q=>`<option ${q===e.eq?"selected":""}>${esc(q)}</option>`).join("")}</select></label>${f("Sets",b+"sets",e.sets,1)}${f(tm?"Goal (sec)":e.eq==="Carry"?"Distance per trip ("+KU()+")":"Goal reps",b+"goal",e.goal,1)}${tm?"":f(e.as?"Start help ("+WU()+")":"Start weight",b+"start",e.start,1)}</div></section>`}).join(""):"").join("")+next(["wnext","Next"]);
   if(st===5)return head+`<h1>Advanced options</h1><div class="mut" style="margin-bottom:10px">All optional. Skip anything you don't need.</div>${advBlock(w,"w")}`+next(["wdone",V.mkdr?"Save as draft":"Create my plan"]);
   return head+`<h1>Last details</h1>${f("Plan name","name",w.name)}<div class="g" style="margin-top:10px">${f("Weeks in block","weeks",w.weeks,1)}${f("Goal RIR","rir",w.rir,1)}</div><section class="card" style="margin-top:12px"><h2>What's RIR?</h2><div class="mut">Reps in reserve: how many more reps you could have done. A goal RIR of 2 means you stop each set with about 2 reps left. The app uses it to set your next week's weights.</div></section>`+(w.adv?next(["wnext","Next"]):next(["wdone",V.mkdr?"Save as draft":"Create my plan"]));
 }
 function commitDays(days){
   const eq=S.p.eq;days.forEach(d=>d.ex.forEach(e=>{if(e.eq!=="Cardio"&&!(e.eq in eq))eq[e.eq]=ldi(e.eq)}));
-  S.p.days=days.map(d=>({name:d.name||"Day",ex:d.ex.map(e=>({id:nid(),name:String(e.name||"").trim()||"Exercise",eq:e.eq,start:+e.start||0,goal:e.eq==="Cardio"?(+e.goal||0):(+e.goal||(e.eq==="Timed"?45:e.eq==="Carry"?(KU()==="m"?25:75):8)),sets:Math.max(1,+e.sets||(e.eq==="Cardio"?1:3)),ramp:(e.ramp||[]).slice(),...(e.eq==="Cardio"?{cu:e.cu||"d"}:{}),...(e.tl?{tl:1}:{}),...(e.fx?{fx:1}:{}),...(e.as&&!["Timed","Carry","Cardio"].includes(e.eq)?{as:1}:{}),...(e.pm?{pm:e.pm}:{}),...(e.top?{top:+e.top}:{}),...(e.pct?{pct:+e.pct}:{}),...(e.rm?{rm:+e.rm}:{}),...(e.rs>0?{rs:+e.rs}:{}),...(e.ss?{ss:1}:{})}))}));S.p.st=Date.now();delete S.p.sh;delete S.p.src;S.wst=Date.now();delete S.wsx;
+  S.p.days=days.map(d=>({name:d.name||"Day",ex:d.ex.map(e=>({id:nid(),name:String(e.name||"").trim()||"Exercise",eq:e.eq,start:+e.start||0,goal:e.eq==="Cardio"?(+e.goal||0):(+e.goal||(e.eq==="Timed"?45:e.eq==="Carry"?(KU()==="m"?25:75):8)),sets:Math.max(1,+e.sets||(e.eq==="Cardio"?1:3)),ramp:(e.ramp||[]).slice(),...(e.eq==="Cardio"?{cu:e.cu||"d"}:{}),...(e.tl?{tl:1}:{}),...(e.fx?{fx:1}:{}),...(e.as&&!["Timed","Carry","Cardio"].includes(e.eq)?{as:1}:{}),...(e.pm?{pm:e.pm}:{}),...(e.top?{top:+e.top}:{}),...(e.pct?{pct:+e.pct}:{}),...(e.rm?{rm:+e.rm}:{}),...(e.rs>0?{rs:+e.rs}:{}),...(e.ss?{ss:1}:{}),...(e.cw?{cw:e.cw}:{}),...(e.cwd?{cwd:1}:{})}))}));S.p.st=Date.now();delete S.p.sh;delete S.p.src;S.wst=Date.now();delete S.wsx;
   if(!Object.keys(S.logs).length){S.week=1;S.day=0}V.open={};
 }
 function addX(l){const d=PDd();if(!d)return;const cd=l[2]==="Cardio";if(!cd&&!(l[2] in S.p.eq))S.p.eq[l[2]]=ldi(l[2]);const tm=l[2]==="Timed";
@@ -1121,7 +1124,7 @@ document.addEventListener("click",ev=>{
   else if(a==="shon"){shActive(true);return}
   else if(a==="shlink"){shSend();return}
   else if(a==="shcopy"){const o=shSrc();if(o&&o.sh){try{navigator.clipboard.writeText(o.sh.c)}catch(e){}V.shm="Code copied."}}
-  else if(a==="shnext"){V.shStep="w";scrollTo(0,0)}
+  else if(a==="shnext"){V.shStep="w";shPrefill();scrollTo(0,0)}
   else if(a==="shback"){V.shStep=null;scrollTo(0,0)}
   else if(a==="shadd"){if(exs().length&&V.ask!=="shadd")V.ask="shadd";else{V.ask=null;shAdd()}}
   else if(a==="shx"){shClear();V.view=exs().length?"train":"start";scrollTo(0,0)}
@@ -1324,7 +1327,7 @@ function applyUpdate(pl,v){
   const old=S.p.days.map(d=>d.ex.slice()),used=new Set(),st=S.p.st;
   commitDays(pl.days.map(d=>({name:d.name,ex:d.ex.map(e=>Object.assign({},e,{start:0}))})));S.p.st=st;
   S.p.days.forEach((d,i)=>d.ex.forEach(e=>{const pick=a=>(a||[]).find(x=>!used.has(x.id)&&kn(x.name)===kn(e.name));const o=pick(old[i])||old.map(pick).find(Boolean);
-    if(o){used.add(o.id);e.id=o.id;e.start=o.start;if(o.rm&&!e.rm)e.rm=o.rm;if(o.nw)e.nw=o.nw}}));
+    if(o){used.add(o.id);e.id=o.id;delete e.cw;e.cwd=1;e.start=o.start;if(o.rm&&!e.rm)e.rm=o.rm;if(o.nw)e.nw=o.nw}}));
   S.p.name=pl.name||S.p.name;S.p.weeks=pl.weeks||S.p.weeks;if(pl.rir!=null)S.p.rir=pl.rir;if(pl.plat)S.p.plat=pl.plat;
   ["wt","dl"].forEach(k=>{if(pl[k])S.p[k]=Object.assign({},pl[k]);else delete S.p[k]});if(pl.wv)S.p.wv=pl.wv.slice();else delete S.p.wv;if(pl.pm)S.p.pm=pl.pm;else delete S.p.pm;
   S.p.tr.v=v;applyNotes();resetUnlogged();regFor(S);V.msg="You’re on the updated “"+S.p.name+"” from "+S.p.tr.n+"."}
@@ -1559,6 +1562,40 @@ function swNote(e,di){const x=swIn(S.week,di).find(y=>y.sw===e.id);if(!x)return 
 function swLink(e,s){if(s.done)return "";const L=(S.logs[S.week]||{})[e.id];if(L&&L.some(q=>q.d))return "";return `<div style="margin:-6px 0 12px;text-align:right"><button class="lnk" data-a="swp" data-e="${e.id}">⇄ Swap for today</button></div>`}
 {let c="";try{c=new URLSearchParams(location.search).get("t")||""}catch(e){}c=tcNorm(c);if(c.length===6){try{localStorage.setItem("lh_tc",c)}catch(e){}}}
 {const _au=authScreen;authScreen=function(){let h=_au();let c="";try{c=localStorage.getItem("lh_tc")||""}catch(e){}return c?h.replace("Sign in to save your training to your account.","Sign in or create an account to accept your trainer invite."):h}}
+
+// ===== Carry-over starting weights (v2.30) =====
+// A new plan gets new exercise ids, so prev() finds nothing. When an exercise in the current plan has no
+// starting weight and nothing logged yet, start it from the latest normal-week working sets of any lift
+// with the same name (any plan), adjusted to this plan's goal reps. Runs once per exercise (e.cwd).
+function wtAt(k){const wo=S.wo||0;if(k>wo)return((S.p.wt||{})[k-wo])||"n";const pl=(S.pl||[]).find(p=>k>=p.from&&k<=p.to);return pl&&pl.wt?(pl.wt[k-pl.from+1]||"n"):"n"}
+function carryFor(e,pm){
+  if(isT(e)||isC(e))return null;const mv=movs()[kn(e.name)];if(!mv||mv.t||mv.c)return null;
+  const K=isK(e),A=isA(e);if(!!mv.kc!==K||(!K&&!!mv.as!==A))return null;
+  const all=msets(mv).filter(s=>!s.mx&&s.wk<=S.week&&wtAt(s.wk)==="n"&&(!A||s.as)&&(A||s.w>0));if(!all.length)return null;
+  const lw=Math.max(...all.map(s=>s.wk)),L=all.filter(s=>s.wk===lw),st=inc(e),r2=x=>st?rnd(x,st):h(x);
+  const t=Math.max(0,...L.map(s=>s.t||0)),days=t?(Date.now()-t)/864e5:0,off=Math.min(4,Math.max(0,Math.floor(days/7)-2)),f=Math.pow(.95,off);
+  const base=avg(L.map(s=>s.w)),ar=avg(L.map(s=>s.r)),cw={n:mv.name,t:t||null,w:+fmt(base),r:+fmt(ar),off};
+  if(K||A){const v=r2(base);if(!(v>0))return null;cw.v=v;return{start:v,cw}}
+  if((pm||meth(e))==="p"){const b=all.filter(s=>s.wk>lw-6&&s.r<=10);if(!b.length)return null;const v=r2(Math.max(...b.map(s=>s.w*(1+s.r/30)))*f);if(!(v>0))return null;cw.rm=v;cw.v=v;return{rm:v,cw}}
+  const G=+e.goal||8,est=avg(L.map(s=>s.w*(1+(s.r+(s.i==null?R():+s.i))/30)))/(1+(G+R())/30);
+  let v=Math.max(base*.7,Math.min(base*1.15,est))*f;v=r2(v);if(!(v>0))return null;cw.G=G;cw.v=v;return{start:v,cw}}
+const cwOK=(e,W)=>!!(e.cw&&e.cw.v>0&&Math.abs(e.cw.v-W)<1e-9);
+function cwTxt(e,W){const c=e.cw,u=" "+WU();
+  return "Last logged for "+c.n+(c.t?" ("+dstr(c.t)+")":"")+": about "+fmt(c.w)+u+(isA(e)?" of help":"")+(isK(e)||isA(e)?"":" for "+fmt(c.r)+" reps")+". "+
+  (c.G&&Math.round(c.r)!==c.G?"Your goal here is "+c.G+" reps, so it's adjusted to "+fmt(W)+u+". ":"This plan starts you at "+fmt(W)+u+". ")+
+  (c.off?"It's been a while, so it's about "+(c.off*5)+"% lighter to ease back in. ":"")+"Change it any time, and your logs take over from here."}
+function carryFill(){
+  if(V.auth!=="app"||V.edt||V.snap||V.mkdr||!S.p||!exs().length)return;regFor(S);let ch=0;
+  S.p.days.forEach(d=>d.ex.forEach(e=>{if(e.cwd)return;e.cwd=1;ch=1;
+    const pm=meth(e),need=pm==="p"?!(e.rm>0):!(e.start>0);if(!need||isT(e)||isC(e))return;
+    if(Object.keys(S.logs).some(w=>((S.logs[w]||{})[e.id]||[]).some(s=>s.d)))return;
+    const r=carryFor(e,pm);if(!r)return;if(r.rm)e.rm=r.rm;else e.start=r.start;e.cw=r.cw;
+    const L=(S.logs[S.week]||{})[e.id];if(L&&!L.some(s=>s.d))delete S.logs[S.week][e.id]}));
+  return ch}
+function shPrefill(){const d=V.shd;V.shcw=V.shcw||{};if(!d||!d.plan)return;const P=d.plan;V.shw=V.shw||{};regFor(S);
+  P.days.forEach(dd=>dd.ex.forEach(e=>{const k=kn(e.name),t=shKind(e,P);if(!t||V.shcw[k]||String(V.shw[k]||"").trim())return;
+    const x=Object.assign({},e,{id:"tmp",ramp:e.ramp||[]}),pm=e.pm||P.pm||"a",r=carryFor(x,pm);if(!r)return;const v=t==="p"?r.rm:r.start;if(!(v>0))return;V.shw[k]=String(v);V.shcw[k]={v,cw:r.cw}}))}
+{const _r=render;render=function(){carryFill();return _r()}}
 
 render();
 </script></body></html>
