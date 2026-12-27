@@ -86,7 +86,7 @@ function fresh(){
   return s;
 }
 try{const x=localStorage.getItem("lh1");S=x?JSON.parse(x):fresh()}catch(e){S=fresh()}
-const VER="2.36";
+const VER="2.36.1";
 function migrate(s){const v=s.v||1;
   if(s.p&&s.p.eq&&s.p.eq.Timed==null)s.p.eq.Timed=s.p.timeInc||15;
   if(s.p&&s.p.eq&&s.p.eq.Carry==null)s.p.eq.Carry=10;
@@ -146,6 +146,8 @@ function rate(e,a,mn){
 const kv=n=>{const v=String(n.value).trim();if(n.dataset.tm){const t=n.dataset.hs?thP(v):tmP(v);return t==null?NaN:n.dataset.k==="mn"?t/60:t}return +v};
 const inc=e=>(S.p.eq[e.eq]||0)/(e.eq==="Dumbbell"&&isOA(e)?2:1);
 const R=()=>S.p.rir==null?2:S.p.rir;
+// Max estimate: weight x xm(reps + reps in reserve). A single with nothing left is the max itself, so xm(1) is exactly 1.
+const xm=n=>n<=1?1:1+n/30;
 const pwk=k=>k-(S.wo||0);
 const wtype=k=>(S.p.wt&&S.p.wt[pwk(k)])||"n";
 const isTest=(e,k)=>wtype(k)==="t"&&!!e.tl&&isW(e)&&!isA(e);
@@ -256,7 +258,7 @@ function gen(e,wk){
   if(isC(e)){const T=ctgt(e,wk);return Array.from({length:e.sets},()=>({pa:T>0?T:null,a:null,mn:null,d:0,rp:0}))}
   if(isT(e)){const t=tgtTime(e,wk);return Array.from({length:setsFor(e,wk)},()=>({pw:0,pr:t,d:0,rp:0}))}
   if(isTest(e,wk)){
-    const b=work(e,wk),st=inc(e),r2=x=>st?rnd(x,st):h(x),m=meth(e)==="p"?(e.rm||0):b>0?b*(1+(e.goal+R())/30):0,K2=m>0;
+    const b=work(e,wk),st=inc(e),r2=x=>st?rnd(x,st):h(x),m=meth(e)==="p"?(e.rm||0):b>0?b*xm(e.goal+R()):0,K2=m>0;
     return [[.5,5],[.7,3],[.85,2],[.92,1]].map(([f,r])=>({pw:K2?wu(e,m*f,m):null,pr:r,d:0,rp:1})).concat([1,1.025].map(f=>({pw:K2?r2(m*f):null,pr:1,d:0,rp:0,tr:0})));
   }
   let W=work(e,wk);const dl=wtype(wk)==="d";
@@ -340,7 +342,7 @@ function why(e,wk){
     return{l:P(["Fresh start. Hold as long as you can with good form.","First time here. Hold it strong and steady.","New hold! Aim for good form over a long time.","Let's see what you've got. Hold with good form."]),d:"No earlier holds logged yet, so the target is your goal of "+TS(e.goal)+"."};
   }
   if(isTest(e,wk)&&!(W0>0)&&!(meth(e)==="p"&&e.rm>0))return{l:P(["Max test to find your starting point. Work up by feel, then go for a heavy single.","Baseline test. Build up in small jumps, then find a solid single.","First max test. Warm up well and work up to a heavy single."]),d:"No weights are logged for this lift yet, so the work-up sets are blank. Do a few warm-up sets that get heavier with fewer reps, then two single attempts with good form. As soon as you log one, the app sets this lift’s weights from your best single."};
-  if(isTest(e,wk))return{l:P(["Max test week. Warm up, then go for a big single. You've got this!","Test day. Build up smoothly, then show what you've got.","Time to find your max. Warm up well and trust your training.","Max week! All that work leads to this single.","Go for a big single. You've earned this one."]),d:"Your estimated max is about "+F(W0*(1+(e.goal+R())/30))+" "+WU()+", worked out from your normal working weight of "+F(W0)+" "+WU()+". Warm-ups climb toward it, then two attempts at about 100% and 102.5%. If the last one moves well, tap + Add attempt to try something heavier."};
+  if(isTest(e,wk))return{l:P(["Max test week. Warm up, then go for a big single. You've got this!","Test day. Build up smoothly, then show what you've got.","Time to find your max. Warm up well and trust your training.","Max week! All that work leads to this single.","Go for a big single. You've earned this one."]),d:"Your estimated max is about "+F(W0*xm(e.goal+R()))+" "+WU()+", worked out from your normal working weight of "+F(W0)+" "+WU()+". Warm-ups climb toward it, then two attempts at about 100% and 102.5%. If the last one moves well, tap + Add attempt to try something heavier."};
   if(wtype(wk)==="d")return{l:P(["Deload week: lighter on purpose, so you come back stronger.","Easy week on purpose. Recovery is part of the plan.","Deload time. Move well and let your body catch up.","Lighter week. This is where the gains settle in.","Take it easy. You'll come back stronger next week."]),d:"Weights are about "+dlv().w+"% lighter and sets about "+dlv().s+"% of normal. Next week your progression picks up from your normal weights, so nothing is lost."};
   if(e.nw&&e.nw.wk===wk&&e.nw.by)return{l:"Set by "+e.nw.by+": "+F(e.nw.w)+" "+WU()+" this week.",d:e.nw.by+" set this week's working weight to "+F(e.nw.w)+" "+WU()+". Next week the app picks up from what you log."};
   if(e.nw&&e.nw.wk===wk)return{l:P(["New max locked in. Weight set from your test.","New max in the books. Your weight is updated.","Great test! Training weight now matches your new max.","Stronger than before. Weight set from your test."]),d:"You accepted the update after your max test, so this week's working weight is "+F(e.nw.w)+" "+WU()+"."};
@@ -469,9 +471,9 @@ function testOffer(){
     const L=S.logs[pk]&&S.logs[pk][e.id];if(!L)return;
     const cur=S.logs[S.week]&&S.logs[S.week][e.id];if(cur&&cur.some(s=>s.d))return;
     const b=L.filter(s=>s.d&&s.rp!==1&&s.w>0&&s.r>0&&s.r<=10);if(!b.length)return;
-    const m=Math.max(...b.map(s=>s.w*(1+s.r/30))),G=gW(e,S.week);
+    const m=Math.max(...b.map(s=>s.w*xm(s.r))),G=gW(e,S.week);
     if(meth(e)==="p"){const nr=inc(e)?rnd(m,inc(e)):h(m),was=e.rm||0;if(nr>0&&Math.abs(nr-was)>=Math.max(inc(e),.5))items.push({e,m,nw:nr,now:was,rm:1});return}
-    const nw=rnd(m/(1+(G+R())/30),inc(e)),now=work(e,S.week);
+    const nw=rnd(m/xm(G+R()),inc(e)),now=work(e,S.week);
     if(nw>0&&Math.abs(nw-now)>=Math.max(inc(e),.5))items.push({e,m,nw,now})});
   return items;
 }
@@ -704,13 +706,13 @@ function setup(){
 function predict(e){
   const mv=movs()[kn(e.name)];if(!mv||mv.t||mv.c||mv.kc||mv.as||isA(e))return{n:0};
   const wo=S.wo||0,by={};
-  msets(mv).forEach(s=>{if(s.wk<=wo||s.wk>S.week||wtype(s.wk)==="d")return;const v=s.r<=10?s.w*(1+(s.r+(s.mx?0:s.i==null?R():+s.i))/30):null;if(v==null)return;if(!by[s.wk]||v>by[s.wk])by[s.wk]=v});
+  msets(mv).forEach(s=>{if(s.wk<=wo||s.wk>S.week||wtype(s.wk)==="d")return;const v=s.r<=10?s.w*xm(s.r+(s.mx?0:s.i==null?R():+s.i)):null;if(v==null)return;if(!by[s.wk]||v>by[s.wk])by[s.wk]=v});
   const pts=Object.keys(by).map(Number).sort((a,b)=>a-b).slice(-5).map(k=>[k-wo,by[k]]),n=pts.length;
   if(n<2)return{n};
   const mx=avg(pts.map(p=>p[0])),my=avg(pts.map(p=>p[1]));let sxy=0,sxx=0;pts.forEach(p=>{sxy+=(p[0]-mx)*(p[1]-my);sxx+=(p[0]-mx)**2});
   const raw=sxx?sxy/sxx:0,lw=pts[n-1][0],now=Math.max(my+raw*(lw-mx),0),sl=Math.max(0,Math.min(raw,now*.02));
   let left=0;for(let w=lw+1;w<=S.p.weeks;w++)if(((S.p.wt||{})[w]||"n")==="n")left++;
-  const end=now+sl*left*.85,G=e.goal,st=inc(e),ww=end/(1+(G+R())/30);
+  const end=now+sl*left*.85,G=e.goal,st=inc(e),ww=end/xm(G+R());
   const all=Object.keys(by).map(Number).sort((a,b)=>a-b).map(k=>[k-wo,by[k]]),proj=[[lw,now]];let pv=now;
   for(let w=lw+1;w<=S.p.weeks;w++){if(((S.p.wt||{})[w]||"n")==="n")pv+=sl*.85;proj.push([w,pv])}
   return{n,now,end,sl,raw,left,G,ww:st?rnd(ww,st):h(ww),all,proj};
@@ -775,7 +777,7 @@ function msets(mv,skip){
   });
   return out;
 }
-const MET={tm:s=>s.mn>0?s.mn*60:null,asst:s=>s.w,reps:s=>s.r,amt:s=>s.a,spd:s=>s.mn>0?s.a/s.mn:null,e1rm:s=>s.r<=10?s.w*(1+s.r/30):null,wt:s=>s.w,vol:s=>s.w*s.r,sec:s=>s.r};
+const MET={tm:s=>s.mn>0?s.mn*60:null,asst:s=>s.w,reps:s=>s.r,amt:s=>s.a,spd:s=>s.mn>0?s.a/s.mn:null,e1rm:s=>s.r<=10?s.w*xm(s.r):null,wt:s=>s.w,vol:s=>s.w*s.r,sec:s=>s.r};
 function best(sets,f){let b=null;for(const s of sets){const v=f(s);if(v==null)continue;if(!b||v>b.v+1e-9)b={v,s}}return b}
 const dstr=ms=>new Date(ms).toLocaleDateString(undefined,{month:"short",day:"numeric"});
 const whenTxt=s=>"Week "+s.wk+(s.t?" · "+dstr(s.t):"");
@@ -1608,7 +1610,7 @@ function carryFor(e,pm){
   const t=Math.max(0,...L.map(s=>s.t||0)),days=t?(Date.now()-t)/864e5:0,off=Math.min(4,Math.max(0,Math.floor(days/7)-2)),f=Math.pow(.95,off);
   const base=avg(L.map(s=>s.w)),ar=avg(L.map(s=>s.r)),cw={n:mv.name,t:t||null,w:+fmt(base),r:+fmt(ar),off};
   if(K||A){const v=r2(base);if(!(v>0))return null;cw.v=v;return{start:v,cw}}
-  if((pm||meth(e))==="p"){const b=all.filter(s=>s.wk>lw-6&&s.r<=10);if(!b.length)return null;const v=r2(Math.max(...b.map(s=>s.w*(1+s.r/30)))*f);if(!(v>0))return null;cw.rm=v;cw.v=v;return{rm:v,cw}}
+  if((pm||meth(e))==="p"){const b=all.filter(s=>s.wk>lw-6&&s.r<=10);if(!b.length)return null;const v=r2(Math.max(...b.map(s=>s.w*xm(s.r)))*f);if(!(v>0))return null;cw.rm=v;cw.v=v;return{rm:v,cw}}
   const G=+e.goal||8,est=avg(L.map(s=>s.w*(1+(s.r+(s.i==null?R():+s.i))/30)))/(1+(G+R())/30);
   let v=Math.max(base*.7,Math.min(base*1.15,est))*f;v=r2(v);if(!(v>0))return null;cw.G=G;cw.v=v;return{start:v,cw}}
 const cwOK=(e,W)=>!!(e.cw&&e.cw.v>0&&Math.abs(e.cw.v-W)<1e-9);
@@ -1775,11 +1777,11 @@ document.addEventListener("click",async ev=>{const b=ev.target.closest&&ev.targe
 // the same lift this week, and next week's weight. Runs on every render; e.mx1 marks weights set this way.
 function mxFill(){
   if(V.auth!=="app"||V.edt||V.snap||V.mkdr||!S.p||wtype(S.week)!=="t")return;const M={};
-  exs().forEach(e=>{if(!isTest(e,S.week))return;const L=(S.logs[S.week]||{})[e.id]||[];L.forEach(s=>{if(s.d&&s.rp!==1&&s.w>0&&s.r>0&&s.r<=10){const k=kn(e.name),v=s.w*(1+s.r/30);if(!(M[k]>v))M[k]=v}})});
+  exs().forEach(e=>{if(!isTest(e,S.week))return;const L=(S.logs[S.week]||{})[e.id]||[];L.forEach(s=>{if(s.d&&s.rp!==1&&s.w>0&&s.r>0&&s.r<=10){const k=kn(e.name),v=s.w*xm(s.r);if(!(M[k]>v))M[k]=v}})});
   exs().forEach(e=>{if(!isW(e)||isA(e))return;const m=M[kn(e.name)],pm=meth(e)==="p",have=pm?e.rm>0:e.start>0,old=e.mx1;
     if(!m){if(old){if(pm)delete e.rm;else e.start=0;delete e.mx1;mxPut(e)}return}
     if((have&&!old)||prev(e,S.week))return;
-    const st=inc(e),G=+e.goal||8,v=pm?(st?rnd(m,st):h(m)):(st?rnd(m/(1+(G+R())/30),st):h(m/(1+(G+R())/30)));if(!(v>0)||(old&&old.v===v))return;
+    const st=inc(e),G=+e.goal||8,v=pm?(st?rnd(m,st):h(m)):(st?rnd(m/xm(G+R()),st):h(m/xm(G+R())));if(!(v>0)||(old&&old.v===v))return;
     if(pm)e.rm=v;else e.start=v;e.cwd=1;delete e.cw;e.mx1={m:+m.toFixed(1),v};mxPut(e)})}
 function mxPut(e){const L=(S.logs[S.week]||{})[e.id];if(!L||isTest(e,S.week))return;const g=gen(e,S.week);L.forEach((s,i)=>{if(!s.d&&g[i])s.pw=g[i].pw})}
 {const _r=render;render=function(){carryFill();mxFill();return _r()}}
